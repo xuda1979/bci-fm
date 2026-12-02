@@ -1,0 +1,45 @@
+{
+  "fold": 2,
+  "val_acc": 0.5036211699164346,
+  "test_acc": 0.4888888888888889,
+  "per_class": [
+    0.8222222222222222,
+    0.6611111111111111,
+    0.23204419889502761,
+    0.24022346368715083
+  ],
+  "test_subjects": [
+    "S097",
+    "S012",
+    "S080",
+    "S081",
+    "S001",
+    "S082",
+    "S019",
+    "S071"
+  ],
+  "config": {
+    "folds": 4,
+    "epochs": 1,
+    "batch_size": 32,
+    "lr": 0.001,
+    "test_subjects": 8,
+    "seed": 42,
+    "align": 0,
+    "use_exec": 1,
+    "use_rest": 0,
+    "rest_per_cond": 20,
+    "mask_ratio": 0.5,
+    "recon_weight": 0.5,
+    "no_task_tokens": 0,
+    "backbone_lr": 0.0003,
+    "label_smoothing": 0.1,
+    "aug": 1,
+    "aug_shift": 40,
+    "aug_noise": 0.05,
+    "aug_chdrop": 0.1,
+    "fold_only": -1,
+    "npu": -1,
+    "tag": "smoke_new_features"
+  }
+}

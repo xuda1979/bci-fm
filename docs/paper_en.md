@@ -121,9 +121,9 @@ All numbers are mean test accuracy over the 4 folds (± std across folds); chanc
 | 6 | TC-MT MI+rest | MI+rest | – | ✓ | naive sum | 53.8 ± 2.7 |
 | 7 | TC-MT full + EA | MI+ME+rest | ✓ | ✓ | naive sum | 55.9 ± 2.7 |
 | 8 | TC-MT full, PCGrad | MI+ME+rest | – | ✓ | PCGrad | 54.9 ± 2.4 |
-| 9 | TC-MT full, PCGrad + EA | MI+ME+rest | ✓ | ✓ | PCGrad | [PENDING_pcgrad_full_ea] |
-| 10 | TC-MT MI-only + EA | MI | ✓ | ✓ | – | [PENDING_mtl_mi_only_ea] |
-| 11 | TC-MT MI+rest + EA | MI+rest | ✓ | ✓ | naive sum | [PENDING_mtl_mi_rest_ea] |
+| 9 | TC-MT full, PCGrad + EA | MI+ME+rest | ✓ | ✓ | PCGrad | 57.1 ± 2.3 |
+| 10 | TC-MT MI-only + EA | MI | ✓ | ✓ | – | 58.2 ± 2.6 |
+| 11 | TC-MT MI+rest + EA | MI+rest | ✓ | ✓ | naive sum | 55.7 ± 1.3 |
 | 12 | CBraMod, MI+ME (exec) | MI+ME | – | – | – | 54.7 ± 1.9 |
 | 13 | CBraMod, MI+ME (exec) + EA | MI+ME | ✓ | – | – | 55.3 ± 1.7 |
 

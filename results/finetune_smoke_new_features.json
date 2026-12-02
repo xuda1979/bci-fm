@@ -1,0 +1,119 @@
+{
+  "task": "eegmmidb MI 4-class cross-subject CV (task-conditioned multi-task)",
+  "model": "CBraMod + zero-init task tokens + task heads (mi/me/rest+recon)",
+  "config": {
+    "folds": 4,
+    "epochs": 1,
+    "batch_size": 32,
+    "lr": 0.001,
+    "test_subjects": 8,
+    "seed": 42,
+    "align": 0,
+    "use_exec": 1,
+    "use_rest": 0,
+    "rest_per_cond": 20,
+    "mask_ratio": 0.5,
+    "recon_weight": 0.5,
+    "no_task_tokens": 0,
+    "backbone_lr": 0.0003,
+    "label_smoothing": 0.1,
+    "aug": 1,
+    "aug_shift": 40,
+    "aug_noise": 0.05,
+    "aug_chdrop": 0.1,
+    "fold_only": -1,
+    "npu": -1,
+    "tag": "smoke_new_features"
+  },
+  "n_subjects": 109,
+  "folds": 4,
+  "mean_test_acc": 0.5150667019275975,
+  "std_test_acc": 0.046231013079723694,
+  "chance": 0.25,
+  "fold_results": [
+    {
+      "fold": 1,
+      "test_subjects": [
+        "S079",
+        "S011",
+        "S005",
+        "S085",
+        "S065",
+        "S069",
+        "S031",
+        "S046"
+      ],
+      "val_acc": 0.4819616685456595,
+      "test_acc": 0.4583333333333333,
+      "per_class": [
+        0.36813186813186816,
+        0.2696629213483146,
+        0.6910112359550562,
+        0.5054945054945055
+      ]
+    },
+    {
+      "fold": 2,
+      "test_subjects": [
+        "S097",
+        "S012",
+        "S080",
+        "S081",
+        "S001",
+        "S082",
+        "S019",
+        "S071"
+      ],
+      "val_acc": 0.5036211699164346,
+      "test_acc": 0.4888888888888889,
+      "per_class": [
+        0.8222222222222222,
+        0.6611111111111111,
+        0.23204419889502761,
+        0.24022346368715083
+      ]
+    },
+    {
+      "fold": 3,
+      "test_subjects": [
+        "S057",
+        "S073",
+        "S108",
+        "S043",
+        "S013",
+        "S037",
+        "S066",
+        "S027"
+      ],
+      "val_acc": 0.48343627175743964,
+      "test_acc": 0.5811001410437235,
+      "per_class": [
+        0.75,
+        0.6628571428571428,
+        0.35428571428571426,
+        0.553072625698324
+      ]
+    },
+    {
+      "fold": 4,
+      "test_subjects": [
+        "S023",
+        "S032",
+        "S048",
+        "S077",
+        "S016",
+        "S045",
+        "S090",
+        "S091"
+      ],
+      "val_acc": 0.5187224669603524,
+      "test_acc": 0.5319444444444444,
+      "per_class": [
+        0.5714285714285714,
+        0.6864864864864865,
+        0.48633879781420764,
+        0.3785310734463277
+      ]
+    }
+  ]
+}

@@ -222,9 +222,110 @@ def evaluate_mi(model, loader, device):
     return correct / max(total, 1), per_class
 
 
+def collect_logits_targets(model, X, y, device, batch_size=64):
+    """Return (logits, targets) for a subject's MI data."""
+    model.eval()
+    logits_all, targets_all = [], []
+    with torch.no_grad():
+        for i in range(0, len(X), batch_size):
+            xb = torch.from_numpy(X[i:i + batch_size]).to(device)
+            logits_all.append(model(xb, T_MI).cpu().numpy())
+            targets_all.append(y[i:i + batch_size])
+    return np.concatenate(logits_all), np.concatenate(targets_all)
+
+
+def kshot_calibrate(model, cal_X, cal_y, test_X, test_y, device, args):
+    """Per-subject few-shot calibration on k labeled epochs/class.
+
+    Fine-tunes ONLY the MI head + task token on a small calibration split of
+    the test subject's own data, then evaluates on the remaining epochs.
+    Returns calibrated test accuracy.
+    """
+    k = args.calibrate_k
+    rng = np.random.RandomState(args.calibrate_seed)
+    cal_idx, rem_idx = [], []
+    for c in range(4):
+        idx_c = np.where(cal_y == c)[0]
+        rng.shuffle(idx_c)
+        take = min(k, len(idx_c) // 2)          # never use more than half
+        cal_idx.extend(idx_c[:take].tolist())
+        rem_idx.extend(idx_c[take:].tolist())
+    cal_idx = np.array(cal_idx)
+    rem_idx = np.array(rem_idx)
+
+    # snapshot the parameters we will train so we can restore after
+    head_state = {k2: v.detach().clone() for k2, v in model.mi_head.state_dict().items()}
+    tok_state = model.task_emb.detach().clone()
+    opt = torch.optim.AdamW(list(model.mi_head.parameters()) + [model.task_emb],
+                            lr=args.calibrate_lr, weight_decay=0.01)
+    cal_Xt = torch.from_numpy(cal_X[cal_idx]).to(device)
+    cal_yt = torch.from_numpy(cal_y[cal_idx]).to(device)
+    model.train()
+    for _ in range(args.calibrate_epochs):
+        perm = torch.randperm(len(cal_Xt), device=device)
+        for i in range(0, len(perm), 32):
+            sel = perm[i:i + 32]
+            opt.zero_grad()
+            logits = model(cal_Xt[sel], T_MI)
+            loss = F.cross_entropy(logits, cal_yt[sel],
+                                   label_smoothing=args.label_smoothing)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.mi_head.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_([model.task_emb], 1.0)
+            opt.step()
+
+    model.eval()
+    correct = total = 0
+    with torch.no_grad():
+        for i in range(0, len(rem_idx), 64):
+            xb = torch.from_numpy(test_X[rem_idx[i:i + 64]]).to(device)
+            pred = model(xb, T_MI).argmax(1).cpu().numpy()
+            correct += (pred == cal_y[rem_idx[i:i + 64]]).sum()
+            total += len(pred)
+
+    # restore the cross-subject weights (calibration is per-subject only)
+    model.mi_head.load_state_dict(head_state)
+    with torch.no_grad():
+        model.task_emb.copy_(tok_state)
+    return correct / max(total, 1)
+
+
+def build_optimizer(model, lr, args):
+    """AdamW with optional discriminative LR for the pretrained backbone."""
+    head_params = [p for m in (model.mi_head, model.me_head,
+                               model.rest_head, model.recon_head)
+                   for p in m.parameters()]
+    head_params.append(model.task_emb)
+    head_ids = {id(p) for p in head_params}
+    head_params, back_params = [], []
+    for p in model.parameters():
+        if not p.requires_grad:
+            continue
+        (head_params if id(p) in head_ids else back_params).append(p)
+    groups = [{"params": head_params, "lr": lr}]
+    if args.backbone_lr >= 0:
+        groups.append({"params": back_params, "lr": args.backbone_lr})
+    else:
+        groups[0]["params"].extend(back_params)
+    return torch.optim.AdamW(groups, lr=lr, weight_decay=0.01)
+
+
+def augment_batch(xb, args):
+    """Cheap online augmentation on the device tensor [B, C, T]."""
+    B, C, T = xb.shape
+    if args.aug_shift > 0:
+        s = int(torch.randint(1, args.aug_shift + 1, (1,)).item())
+        xb = torch.cat([xb[..., s:], xb[..., :s]], dim=-1)
+    if args.aug_noise > 0:
+        xb = xb + args.aug_noise * torch.randn_like(xb)
+    if args.aug_chdrop > 0:
+        keep = (torch.rand(B, C, 1, device=xb.device) > args.aug_chdrop).float()
+        xb = xb * keep
+    return xb
+
+
 def train_one_fold(model, train_ld, val_ld, device, epochs, lr, args):
-    opt = torch.optim.AdamW(filter(lambda p: p.requires_grad, model.parameters()),
-                            lr=lr, weight_decay=0.01)
+    opt = build_optimizer(model, lr, args)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     best_acc, best_state, patience, bad = 0.0, None, 8, 0
     t0 = time.time()
@@ -234,6 +335,8 @@ def train_one_fold(model, train_ld, val_ld, device, epochs, lr, args):
         n = 0
         for xb, tb, yb in train_ld:
             xb, tb, yb = xb.to(device), tb.to(device), yb.to(device)
+            if args.aug:
+                xb = augment_batch(xb, args)
             opt.zero_grad()
 
             # split batch by task (batch may mix tasks)
@@ -244,7 +347,7 @@ def train_one_fold(model, train_ld, val_ld, device, epochs, lr, args):
                 m = tb == t
                 if m.any():
                     logits = model(xb[m], t)
-                    ce = F.cross_entropy(logits, yb[m])
+                    ce = F.cross_entropy(logits, yb[m], label_smoothing=args.label_smoothing)
                     loss = loss + ce
                     ce_terms.append(ce)
                     tot["mi" if t == T_MI else "me"] += ce.item() * int(m.sum())
@@ -252,7 +355,7 @@ def train_one_fold(model, train_ld, val_ld, device, epochs, lr, args):
             m = tb == T_REST
             if m.any():
                 logits, rec, r = model.forward_rest(xb[m], args.mask_ratio)
-                ce = F.cross_entropy(logits, yb[m])
+                ce = F.cross_entropy(logits, yb[m], label_smoothing=args.label_smoothing)
                 # masked reconstruction loss (CBraMod pretraining objective)
                 B, C, P, S = rec.shape
                 mask = (torch.rand(B, 1, P, 1, device=device) < args.mask_ratio).float()
@@ -300,6 +403,15 @@ def train_one_fold(model, train_ld, val_ld, device, epochs, lr, args):
 # ----------------------------------------------------------------------------
 # main
 # ----------------------------------------------------------------------------
+def _try_npu():
+    """True if torch_npu is importable and at least one NPU is visible."""
+    try:
+        import torch_npu  # noqa: F401
+        return torch.npu.is_available() if hasattr(torch, "npu") else False
+    except Exception:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--folds", type=int, default=4)
@@ -317,10 +429,35 @@ def main():
     ap.add_argument("--recon-weight", type=float, default=0.5)
     ap.add_argument("--no-task-tokens", type=int, default=0,
                     help="ablation: disable task tokens (shared conditioning)")
+    ap.add_argument("--backbone-lr", type=float, default=-1.0,
+                    help="separate LR for pretrained backbone (-1 = same as --lr)")
+    ap.add_argument("--label-smoothing", type=float, default=0.0)
+    ap.add_argument("--aug", type=int, default=0, help="enable online augmentation")
+    ap.add_argument("--aug-shift", type=int, default=40, help="max temporal shift (samples)")
+    ap.add_argument("--aug-noise", type=float, default=0.05)
+    ap.add_argument("--aug-chdrop", type=float, default=0.1)
+    ap.add_argument("--fold-only", type=int, default=-1,
+                    help="run only this fold (1-based); -1 = all folds sequentially")
+    ap.add_argument("--calibrate-k", type=int, default=0,
+                    help="per-subject k-shot calibration epochs/class (0 = off)")
+    ap.add_argument("--calibrate-lr", type=float, default=1e-3)
+    ap.add_argument("--calibrate-epochs", type=int, default=15)
+    ap.add_argument("--calibrate-seed", type=int, default=0)
+    ap.add_argument("--npu", type=int, default=-1,
+                    help="Ascend NPU device id (-1 = auto)")
     ap.add_argument("--tag", default="mtl")
     args = ap.parse_args()
 
-    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif args.npu >= 0 or _try_npu():
+        device = torch.device(f"npu:{max(args.npu, 0)}")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
+    if device.type == "npu":
+        torch.npu.set_device(device)
     print(f"device: {device}")
     print(f"config: {vars(args)}")
     torch.manual_seed(args.seed)
@@ -342,6 +479,8 @@ def main():
 
     results = []
     for k, test_idx in enumerate(folds):
+        if args.fold_only >= 0 and k != args.fold_only:
+            continue
         print(f"\n=== FOLD {k+1}/{len(folds)} | test: {[names[i] for i in test_idx][:6]}... ===", flush=True)
         train_idx = [i for i in range(n_sub) if i not in set(test_idx.tolist())]
 
@@ -391,6 +530,17 @@ def main():
         test_acc, per_class = evaluate_mi(model, test_ld, device)
         print(f"FOLD {k+1}: val={best_val:.4f} test={test_acc:.4f} per_class={np.round(per_class,3).tolist()}", flush=True)
 
+        # ---- per-subject k-shot calibration (optional) ----
+        kshot_acc = None
+        if args.calibrate_k > 0:
+            kshot_accs = []
+            for i in test_idx:
+                sX, sy = subs[names[i]][T_MI]
+                acc_s = kshot_calibrate(model, sX, sy, sX, sy, device, args)
+                kshot_accs.append(acc_s)
+            kshot_acc = float(np.mean(kshot_accs))
+            print(f"  k-shot (k={args.calibrate_k}) calibrated test acc: {kshot_acc:.4f}", flush=True)
+
         # save fold checkpoint for TTA (rest adaptation needs the trained state)
         ck = os.path.join(CKPT_DIR, f"{args.tag}_fold{k+1}.pt")
         torch.save({"state_dict": model.state_dict(), "config": vars(args)}, ck)
@@ -398,8 +548,21 @@ def main():
         results.append({"fold": k + 1,
                         "test_subjects": [names[i] for i in test_idx],
                         "val_acc": best_val, "test_acc": test_acc,
-                        "per_class": per_class.tolist()})
+                        "per_class": per_class.tolist(),
+                        **({"kshot_test_acc": kshot_acc} if kshot_acc is not None else {})})
+        # per-fold json so parallel single-fold runs can be merged later
+        fold_out = os.path.join(RESULTS_DIR, f"finetune_{args.tag}_fold{k+1}.json")
+        with open(fold_out, "w") as f:
+            json.dump({"fold": k + 1, "val_acc": best_val,
+                       "test_acc": test_acc, "per_class": per_class.tolist(),
+                       **({"kshot_test_acc": kshot_acc} if kshot_acc is not None else {}),
+                       "test_subjects": [names[i] for i in test_idx],
+                       "config": vars(args)}, f, indent=2)
+        print(f"fold result saved to {fold_out}", flush=True)
 
+    if not results:
+        print("no folds run (fold-only filter) — nothing to summarize")
+        return
     accs = [r["test_acc"] for r in results]
     summary = {
         "task": "eegmmidb MI 4-class cross-subject CV (task-conditioned multi-task)",
@@ -412,6 +575,10 @@ def main():
         "chance": 0.25,
         "fold_results": results,
     }
+    kaccs = [r["kshot_test_acc"] for r in results if "kshot_test_acc" in r]
+    if kaccs:
+        summary["mean_kshot_test_acc"] = float(np.mean(kaccs))
+        summary["std_kshot_test_acc"] = float(np.std(kaccs))
     out = os.path.join(RESULTS_DIR, f"finetune_{args.tag}.json")
     with open(out, "w") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)

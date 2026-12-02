@@ -1,0 +1,61 @@
+{
+  "task": "eegmmidb MI 4-class cross-subject CV (task-conditioned multi-task)",
+  "model": "CBraMod + zero-init task tokens + task heads (mi/me/rest+recon)",
+  "config": {
+    "folds": 1,
+    "epochs": 2,
+    "batch_size": 32,
+    "lr": 0.001,
+    "test_subjects": 6,
+    "seed": 42,
+    "align": 0,
+    "use_exec": 0,
+    "use_rest": 0,
+    "rest_per_cond": 20,
+    "mask_ratio": 0.5,
+    "recon_weight": 0.5,
+    "no_task_tokens": 0,
+    "backbone_lr": -1.0,
+    "label_smoothing": 0.0,
+    "aug": 0,
+    "aug_shift": 40,
+    "aug_noise": 0.05,
+    "aug_chdrop": 0.1,
+    "fold_only": -1,
+    "calibrate_k": 2,
+    "calibrate_lr": 0.001,
+    "calibrate_epochs": 15,
+    "calibrate_seed": 0,
+    "npu": -1,
+    "tag": "smoke_kshot"
+  },
+  "n_subjects": 109,
+  "folds": 1,
+  "mean_test_acc": 0.49444444444444446,
+  "std_test_acc": 0.0,
+  "chance": 0.25,
+  "fold_results": [
+    {
+      "fold": 1,
+      "test_subjects": [
+        "S079",
+        "S011",
+        "S005",
+        "S085",
+        "S065",
+        "S069"
+      ],
+      "val_acc": 0.5709552733296521,
+      "test_acc": 0.49444444444444446,
+      "per_class": [
+        0.44525547445255476,
+        0.5488721804511278,
+        0.3533834586466165,
+        0.6277372262773723
+      ],
+      "kshot_test_acc": 0.4593495934959349
+    }
+  ],
+  "mean_kshot_test_acc": 0.4593495934959349,
+  "std_kshot_test_acc": 0.0
+}
