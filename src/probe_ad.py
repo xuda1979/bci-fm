@@ -110,6 +110,7 @@ def main():
     n_cls = len(labels)
     uniq = sorted(set(subs))
     accs = []
+    baccs = []
     rows = []
     from sklearn.neural_network import MLPClassifier
     from sklearn.linear_model import LogisticRegression
@@ -129,16 +130,30 @@ def main():
         clf.fit(Xtr, ytr)
         pred = clf.predict(Xte)
         acc = float((pred == yte).mean())
+        rec = [float((pred[yte == c] == c).mean())
+               for c in range(n_cls) if (yte == c).sum() > 0]
+        bal_acc = float(np.mean(rec))  # macro-recall: honest under class imbalance
         accs.append(acc)
+        baccs.append(bal_acc)
         pca = {labels[c]: round(float((pred[yte == c] == c).mean()), 3)
                for c in range(n_cls) if (yte == c).sum() > 0}
-        print(f"  fold{fold}: acc={acc:.3f} n_te_subj={len(te)} per_class={pca}", flush=True)
-        rows.append({"fold": fold, "acc": acc, "n_te_subj": len(te), "per_class": pca})
+        print(f"  fold{fold}: acc={acc:.3f} bal_acc={bal_acc:.3f} "
+              f"n_te_subj={len(te)} per_class={pca}", flush=True)
+        rows.append({"fold": fold, "acc": acc, "bal_acc": bal_acc,
+                     "n_te_subj": len(te), "per_class": pca})
 
+    # majority-class baseline = most frequent class fraction over all test folds
+    all_y = np.concatenate(ys)
+    maj = float(np.bincount(all_y).max() / len(all_y))
     summary = {"task": "dementia3", "probe": args.clf, "labels": labels,
                "n_subjects": len(uniq), "device": dev, "protocol": "grouped-5-fold",
                "folds": rows, "mean_acc": float(np.mean(accs)),
-               "std_acc": float(np.std(accs))}
+               "std_acc": float(np.std(accs)),
+               "mean_bal_acc": float(np.mean(baccs)),
+               "std_bal_acc": float(np.std(baccs)),
+               "majority_baseline": maj,
+               "class_counts": {labels[i]: int((all_y == i).sum())
+                                for i in range(n_cls)}}
     out = os.path.join(RESULTS_DIR, f"{args.tag}.json")
     json.dump(summary, open(out, "w"), indent=2)
     print(f"\ndementia3 {args.clf}-probe: {np.mean(accs):.3f} +/- {np.std(accs):.3f} "
