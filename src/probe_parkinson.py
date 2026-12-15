@@ -67,13 +67,15 @@ def main():
     ap.add_argument("--bs", type=int, default=8)
     ap.add_argument("--tag", default="parkinson_probe")
     ap.add_argument("--clf", default="mlp", choices=["lr", "mlp"])
+    ap.add_argument("--suffix", default="*_parkinson.npz",
+                    help="glob for npz files (e.g. *_parkinson490.npz)")
     args = ap.parse_args()
     os.makedirs(RESULTS_DIR, exist_ok=True)
     os.makedirs(CACHE, exist_ok=True)
     dev = device()
     print(f"device={dev}", flush=True)
 
-    files = sorted(glob.glob(os.path.join(args.processed_dir, "*_parkinson.npz")))
+    files = sorted(glob.glob(os.path.join(args.processed_dir, args.suffix)))
     if not files:
         raise SystemExit("no *_parkinson.npz found")
     backbone = CBraMod(n_chans=19, n_outputs=2, n_times=6000).to(dev)

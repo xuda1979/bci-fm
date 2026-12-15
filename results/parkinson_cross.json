@@ -1,0 +1,146 @@
+{
+  "task": "parkinson_binary",
+  "probe": "mlp",
+  "protocol": "grouped-5-fold + holdout transfer",
+  "device": "mps",
+  "corpus_A": {
+    "suffix": "*_parkinson.npz",
+    "n_subjects": 31,
+    "mean_acc": 0.7000364298724955,
+    "std_acc": 0.06874979201055692,
+    "mean_bal_acc": 0.6472061347061349,
+    "std_bal_acc": 0.111661226030934,
+    "folds": [
+      {
+        "fold": 0,
+        "acc": 0.6557377049180327,
+        "bal_acc": 0.6064189189189189,
+        "n_te_subj": 7,
+        "per_class": {
+          "control": 0.375,
+          "parkinson": 0.838
+        }
+      },
+      {
+        "fold": 1,
+        "acc": 0.7407407407407407,
+        "bal_acc": 0.7083333333333334,
+        "n_te_subj": 6,
+        "per_class": {
+          "control": 0.611,
+          "parkinson": 0.806
+        }
+      },
+      {
+        "fold": 2,
+        "acc": 0.8,
+        "bal_acc": 0.7942942942942943,
+        "n_te_subj": 6,
+        "per_class": {
+          "control": 0.778,
+          "parkinson": 0.811
+        }
+      },
+      {
+        "fold": 3,
+        "acc": 0.7037037037037037,
+        "bal_acc": 0.6666666666666667,
+        "n_te_subj": 6,
+        "per_class": {
+          "control": 0.556,
+          "parkinson": 0.778
+        }
+      },
+      {
+        "fold": 4,
+        "acc": 0.6,
+        "bal_acc": 0.46031746031746035,
+        "n_te_subj": 6,
+        "per_class": {
+          "control": 0.111,
+          "parkinson": 0.81
+        }
+      }
+    ]
+  },
+  "corpus_B": {
+    "suffix": "*_parkinson490.npz",
+    "n_subjects": 24,
+    "mean_acc": 0.5405436187958851,
+    "std_acc": 0.051679366385586754,
+    "mean_bal_acc": 0.5001997044033138,
+    "std_bal_acc": 0.054360221302521,
+    "folds": [
+      {
+        "fold": 0,
+        "acc": 0.494949494949495,
+        "bal_acc": 0.47960470984020187,
+        "n_te_subj": 5,
+        "per_class": {
+          "control": 0.39,
+          "parkinson": 0.569
+        }
+      },
+      {
+        "fold": 1,
+        "acc": 0.5436893203883495,
+        "bal_acc": 0.5257611241217799,
+        "n_te_subj": 5,
+        "per_class": {
+          "control": 0.429,
+          "parkinson": 0.623
+        }
+      },
+      {
+        "fold": 2,
+        "acc": 0.6019417475728155,
+        "bal_acc": 0.5860655737704918,
+        "n_te_subj": 5,
+        "per_class": {
+          "control": 0.672,
+          "parkinson": 0.5
+        }
+      },
+      {
+        "fold": 3,
+        "acc": 0.47058823529411764,
+        "bal_acc": 0.42162162162162165,
+        "n_te_subj": 5,
+        "per_class": {
+          "control": 0.6,
+          "parkinson": 0.243
+        }
+      },
+      {
+        "fold": 4,
+        "acc": 0.5915492957746479,
+        "bal_acc": 0.4879454926624738,
+        "n_te_subj": 4,
+        "per_class": {
+          "control": 0.698,
+          "parkinson": 0.278
+        }
+      }
+    ]
+  },
+  "transfer_A_to_B": {
+    "n_train_subj": 31,
+    "n_te_subj": 24,
+    "acc": 0.4351464435146444,
+    "bal_acc": 0.44531029120723775,
+    "per_class": {
+      "control": 0.34,
+      "parkinson": 0.551
+    }
+  },
+  "transfer_B_to_A": {
+    "n_train_subj": 24,
+    "n_te_subj": 31,
+    "acc": 0.4084507042253521,
+    "bal_acc": 0.5277039007092199,
+    "per_class": {
+      "control": 0.896,
+      "parkinson": 0.16
+    }
+  }
+}

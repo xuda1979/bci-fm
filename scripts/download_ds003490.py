@@ -35,11 +35,19 @@ def main():
     ap.add_argument("--out", default="data/raw/ds003490")
     ap.add_argument("--subjects", default="",
                     help="comma-separated sub-ids (default: all)")
+    ap.add_argument("--rest-only", type=int, default=0,
+                    help="1: download only task-Rest files of each subject")
+    ap.add_argument("--session", default="",
+                    help="only this session dir, e.g. ses-01")
     args = ap.parse_args()
     only = {s.strip() for s in args.subjects.split(",") if s.strip()}
 
     keys = [k for k in iter_keys("ds003490/")
             if k.endswith((".set", ".fdt", ".tsv", ".json"))]
+    if args.rest_only:
+        keys = [k for k in keys if "task-Rest" in k]
+    if args.session:
+        keys = [k for k in keys if f"/{args.session}/" in k]
     print(f"{len(keys)} files to consider", flush=True)
     dl = 0
     for k in keys:

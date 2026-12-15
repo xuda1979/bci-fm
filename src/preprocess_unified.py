@@ -597,12 +597,89 @@ def process_ds002778(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
+def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None):
+    """OpenNeuro ds003490 (Cavanagh PD, CC0): PD/CTL rest EEG, EEGLAB .set.
+
+    50 subjects (25 PD / 25 CTL); PD have two sessions = medication ON/OFF.
+    EEGLAB .set/.fdt @ 500 Hz, ~10 min rest with eyes open/closed blocks.
+    Emits one npz per subject with meta["group"] in {PD, CTL} and
+    meta["med"] in {ON, OFF, n/a} (ses-01 vs ses-02; participants.tsv
+    sess1_Med / sess2_Med), so both PD-vs-CTL and (per-subject) ON/OFF
+    medication-state analyses are possible.
+    """
+    import mne
+    mne.set_log_level("ERROR")
+    part = os.path.join(data_dir, "participants.tsv")
+    pd_med = {}
+    if os.path.exists(part):
+        import csv
+        for r in csv.DictReader(open(part), delimiter="\t"):
+            sid = r["participant_id"][4:]
+            pd_med[sid] = {"group": r.get("Group", "").strip(),
+                           "s1": r.get("sess1_Med", "").strip(),
+                           "s2": r.get("sess2_Med", "").strip()}
+    subj_dirs = sorted(glob.glob(os.path.join(data_dir, "sub-*")))
+    if limit:
+        subj_dirs = subj_dirs[:limit]
+    done = 0
+    for sd in subj_dirs:
+        sid = os.path.basename(sd)[4:]
+        info = pd_med.get(sid, {})
+        group = info.get("group", "")
+        if group not in ("PD", "CTL"):
+            continue
+        label = PD_MAP.get("pd" if group == "PD" else "hc")
+        sets = sorted(glob.glob(os.path.join(sd, "ses-*", "eeg",
+                                             "*_task-Rest_eeg.set")))
+        all_X, all_y, all_med = [], [], []
+        for st in sets:
+            ses = os.path.basename(os.path.dirname(os.path.dirname(st)))
+            med = {"ses-01": info.get("s1"), "ses-02": info.get("s2")}.get(ses, "n/a")
+            med = "OFF" if med in ("OFF", "no s2") else ("ON" if med == "ON" else "n/a")
+            if group == "CTL":
+                med = "n/a"
+            try:
+                raw = mne.io.read_raw_eeglab(st, preload=False, verbose="ERROR")
+            except Exception as e:
+                print(f"    {os.path.basename(st)}: read fail {e}", flush=True)
+                continue
+            pick_idx, have = map_to_19ch(raw, raw.ch_names)
+            w = n_windows(raw)
+            y = np.full(w, label, dtype=np.int64)
+            win_ids, _ = cap_indices(np.arange(w), y, max_per_class)
+            if len(win_ids) == 0:
+                continue
+            X = build_selected_windows(raw, pick_idx, win_ids,
+                                       src_dtype=np.float32)
+            all_X.append(zscore(X.astype(np.float32)).astype(np.float16))
+            all_y.append(y)
+            all_med.append(med)
+        if not all_X:
+            print(f"  sub-{sid} ({group}): no data, skip", flush=True)
+            continue
+        X = np.concatenate(all_X)
+        y = np.concatenate(all_y)
+        med = "|".join(sorted(set(all_med)))
+        out = os.path.join(out_dir, f"{sid}_parkinson490.npz")
+        meta = {"dataset": "ds003490", "task": "parkinson_binary",
+                "labels": PD_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": WIN_LEN, "subject": f"sub-{sid}", "group": group,
+                "med": med, "channels_present": int(sum(have)),
+                "win_sec": WIN_LEN / TARGET_SFREQ}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        print(f"  sub-{sid} ({group}, {med}): {len(X)} win -> {X.shape}",
+              flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
     "ds004504": process_ds004504,
     "siena": process_siena,
     "ds002778": process_ds002778,
+    "ds003490": process_ds003490,
 }
 
 
