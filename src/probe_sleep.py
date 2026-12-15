@@ -87,9 +87,11 @@ def main():
     subs, feats, ys = [], [], []
     for f in files:
         base = f[:-4]
-        X = np.load(base + ".X.npy", mmap_mode="r")
-        y = np.load(base + ".y.npy")
-        meta = json.load(open(base + ".json"))
+        d = np.load(f, allow_pickle=True)
+        X = d["X"].astype(np.float16)     # [n,19,6000] float16 -> streamed in batches
+        y = d["y"].astype(np.int64)
+        meta = json.loads(str(d["meta"]))
+        del d
         n_times = X.shape[-1]
         # backbone was built for 6000; variable lengths are fine (return_features)
         cache = os.path.join(CACHE, os.path.basename(base) + ".npy")
@@ -99,12 +101,13 @@ def main():
             print(f"   extracting {meta['subject']} ({len(X)} win)", flush=True)
             F = extract(X, backbone, dev, args.bs, tag=meta["subject"])
             np.save(cache, F)
+        del X
         feats.append(F)
         ys.append(y)
         subs.append(meta["subject"])
         print(f"   {meta['subject']}: feat {F.shape}, classes {np.bincount(y)}", flush=True)
 
-    labels = json.load(open(files[0][:-4] + ".json"))["labels"]
+    labels = json.loads(str(np.load(files[0], allow_pickle=True)["meta"]))["labels"]
     n_cls = len(labels)
     uniq = sorted(set(subs))
     accs, all_pred = [], []

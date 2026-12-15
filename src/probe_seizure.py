@@ -81,24 +81,16 @@ def main():
     backbone = CBraMod(n_chans=19, n_outputs=2, n_times=800).to(dev)
     backbone.load_state_dict(load_file(WEIGHTS), strict=False)
 
-    # convert npz -> mmap (.X.npy/.y.npy/.json) so extraction streams
-    for f in files:
-        base = f[:-4]
-        if not os.path.exists(base + ".X.npy"):
-            d = np.load(f, allow_pickle=True)
-            X = d["X"].astype(np.float16)
-            y = d["y"].astype(np.int64)
-            meta = json.loads(str(d["meta"]))
-            np.save(base + ".X.npy", X)
-            np.save(base + ".y.npy", y)
-            json.dump(meta, open(base + ".json", "w"))
-
+    # load each subject's npz directly (float16, streamed in batches);
+    # NO .X.npy sidecars (they duplicated npz storage and filled the disk)
     subs, feats, ys = [], [], []
     for f in files:
         base = f[:-4]
-        X = np.load(base + ".X.npy", mmap_mode="r")
-        y = np.load(base + ".y.npy")
-        meta = json.load(open(base + ".json"))
+        d = np.load(f, allow_pickle=True)
+        X = d["X"].astype(np.float16)
+        y = d["y"].astype(np.int64)
+        meta = json.loads(str(d["meta"]))
+        del d
         cache = os.path.join(CACHE, os.path.basename(base) + ".npy")
         if os.path.exists(cache):
             F = np.load(cache)
@@ -106,6 +98,7 @@ def main():
             print(f"   extracting {meta['subject']} ({len(X)} win)", flush=True)
             F = extract(X, backbone, dev, args.bs, tag=meta["subject"])
             np.save(cache, F)
+        del X
         feats.append(F)
         ys.append(y)
         subs.append(meta["subject"])
