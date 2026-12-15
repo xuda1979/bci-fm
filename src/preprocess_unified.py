@@ -272,8 +272,8 @@ def _parse_chb_summary(seizure_txt):
             if m:
                 cur = os.path.basename(m.group(1))
                 events.setdefault(cur, [])
-            ms = re.search(r"Seizure Start Time:\s*(\d+) seconds", line)
-            me = re.search(r"Seizure End Time:\s*(\d+) seconds", line)
+            ms = re.search(r"Seizure(?:\s+\d+)? Start Time:\s*(\d+) seconds", line)
+            me = re.search(r"Seizure(?:\s+\d+)? End Time:\s*(\d+) seconds", line)
             if ms:
                 events[cur].append([int(ms.group(1)), None])
             if me and events.get(cur) and events[cur][-1][1] is None:
