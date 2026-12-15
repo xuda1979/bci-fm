@@ -336,9 +336,62 @@ def process_chbmit(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
+# ---------------------------------------------------------------------------
+# OpenNeuro ds004504 (Alzheimer's / FTD / control, 3-class diagnosis)
+#   88 subjects, native 19-ch 10-20 @ 500 Hz, eyes-closed resting EEG.
+# ---------------------------------------------------------------------------
+AD_LABELS = ["control", "alzheimer", "ftd"]
+AD_MAP = {"C": 0, "A": 1, "F": 2}
+
+
+def process_ds004504(data_dir, out_dir, limit=None, max_per_class=None):
+    import csv
+    import mne
+    mne.set_log_level("ERROR")
+    part = os.path.join(data_dir, "participants.tsv")
+    rows = list(csv.DictReader(open(part), delimiter="\t"))
+    grp = {r["participant_id"]: r.get("Group", "") for r in rows}
+    sets = sorted(glob.glob(os.path.join(data_dir, "sub-*", "eeg",
+                                         "*_task-eyesclosed_eeg.set")))
+    if limit:
+        sets = sets[:limit]
+    done = 0
+    for st in sets:
+        sid = os.path.basename(st).split("_")[0]          # sub-001
+        g = grp.get(sid)
+        label = AD_MAP.get(g)
+        if label is None:
+            print(f"  {sid}: unknown group {g}, skip", flush=True)
+            continue
+        try:
+            raw = mne.io.read_raw_eeglab(st, preload=True, verbose="ERROR")
+        except Exception as e:
+            print(f"  {sid}: read fail {e}", flush=True)
+            continue
+        pick_idx, have = map_to_19ch(raw, raw.ch_names)
+        win_sec = WIN_LEN / TARGET_SFREQ
+        n_win = n_windows(raw)
+        if n_win == 0:
+            continue
+        y = np.full(n_win, label, dtype=np.int64)         # every window has label
+        keep_ids, keep_y = cap_indices(np.arange(n_win), y, max_per_class)
+        X = build_selected_windows(raw, pick_idx, keep_ids)
+        X = zscore(X.astype(np.float32)).astype(np.float16)
+        out = os.path.join(out_dir, f"{sid}_ad.npz")
+        meta = {"dataset": "ds004504", "task": "dementia3",
+                "labels": AD_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": WIN_LEN, "subject": sid, "group": g,
+                "channels_present": int(sum(have)), "win_sec": win_sec}
+        np.savez_compressed(out, X=X, y=keep_y, meta=json.dumps(meta))
+        print(f"  {sid} ({g}): {n_win} win -> {X.shape}", flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
+    "ds004504": process_ds004504,
 }
 
 
