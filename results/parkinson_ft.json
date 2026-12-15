@@ -1,0 +1,126 @@
+{
+  "task": "parkinson_binary",
+  "mode": "supervised_finetune",
+  "labels": [
+    "control",
+    "parkinson"
+  ],
+  "protocol": "grouped-5-fold",
+  "n_subjects": 31,
+  "backbone_lr_scale": 0.1,
+  "epochs": 20,
+  "max_per_class_train": 400,
+  "folds": [
+    {
+      "fold": 0,
+      "test_subjects": [
+        "sub-hc1",
+        "sub-hc21",
+        "sub-hc31",
+        "sub-hc8",
+        "sub-pd16",
+        "sub-pd26",
+        "sub-pd9"
+      ],
+      "acc": 0.7540983606557377,
+      "bal_acc": 0.6948198198198199,
+      "per_class": {
+        "control": 0.417,
+        "parkinson": 0.973
+      },
+      "val_bal": 0.6875,
+      "elapsed": 172.9
+    },
+    {
+      "fold": 1,
+      "test_subjects": [
+        "sub-hc10",
+        "sub-hc24",
+        "sub-hc32",
+        "sub-pd11",
+        "sub-pd17",
+        "sub-pd28"
+      ],
+      "acc": 0.5925925925925926,
+      "bal_acc": 0.5694444444444444,
+      "per_class": {
+        "control": 0.5,
+        "parkinson": 0.639
+      },
+      "val_bal": 0.6388888888888888,
+      "elapsed": 170.8
+    },
+    {
+      "fold": 2,
+      "test_subjects": [
+        "sub-hc18",
+        "sub-hc25",
+        "sub-hc33",
+        "sub-pd12",
+        "sub-pd19",
+        "sub-pd3"
+      ],
+      "acc": 0.8181818181818182,
+      "bal_acc": 0.8220720720720721,
+      "per_class": {
+        "control": 0.833,
+        "parkinson": 0.811
+      },
+      "val_bal": 0.5416666666666666,
+      "elapsed": 171.4
+    },
+    {
+      "fold": 3,
+      "test_subjects": [
+        "sub-hc29",
+        "sub-hc2",
+        "sub-hc4",
+        "sub-pd13",
+        "sub-pd22",
+        "sub-pd5"
+      ],
+      "acc": 0.5740740740740741,
+      "bal_acc": 0.5138888888888888,
+      "per_class": {
+        "control": 0.333,
+        "parkinson": 0.694
+      },
+      "val_bal": 0.6360544217687075,
+      "elapsed": 153.9
+    },
+    {
+      "fold": 4,
+      "test_subjects": [
+        "sub-hc20",
+        "sub-hc30",
+        "sub-hc7",
+        "sub-pd14",
+        "sub-pd23",
+        "sub-pd6"
+      ],
+      "acc": 0.6833333333333333,
+      "bal_acc": 0.5357142857142857,
+      "per_class": {
+        "control": 0.167,
+        "parkinson": 0.905
+      },
+      "val_bal": 0.6736111111111112,
+      "elapsed": 160.1
+    }
+  ],
+  "device": "mps",
+  "mean_acc": 0.6844560357675112,
+  "std_acc": 0.09312031831792082,
+  "mean_bal_acc": 0.6271879021879021,
+  "std_bal_acc": 0.11583808682076485,
+  "majority_baseline": 0.662,
+  "args": {
+    "processed_dir": "data/processed_unified",
+    "folds": 5,
+    "epochs": 20,
+    "lr": 0.0005,
+    "batch_size": 8,
+    "max_per_class": 400,
+    "tag": "parkinson_ft"
+  }
+}

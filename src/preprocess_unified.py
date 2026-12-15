@@ -528,11 +528,81 @@ def process_siena(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
+# ---------------------------------------------------------------------------
+# OpenNeuro ds002778 (UC San Diego resting EEG, Parkinson's disease)
+#   31 subjects (15 PD / 16 HC), 41-ch BDF (30 EEG + 8 EXG + Status) @ 512 Hz,
+#   ~3 min eye-closed rest per session; PD subjects have ses-on / ses-off,
+#   HC have ses-hc.  CC0 license.  Every window carries the subject's
+#   diagnosis (PD vs control) -> diagnosis LOSO task like ds004504.
+# ---------------------------------------------------------------------------
+PD_LABELS = ["control", "parkinson"]
+PD_MAP = {"hc": 0, "pd": 1}
+
+
+def process_ds002778(data_dir, out_dir, limit=None, max_per_class=None):
+    import mne
+    mne.set_log_level("ERROR")
+    part = os.path.join(data_dir, "participants.tsv")
+    grp = {}
+    if os.path.exists(part):
+        import csv
+        for r in csv.DictReader(open(part), delimiter="\t"):
+            sid = r["participant_id"][4:]                  # strip "sub-"
+            grp[sid] = "pd" if sid.startswith("pd") else "hc"
+    subj_dirs = sorted(glob.glob(os.path.join(data_dir, "sub-*")))
+    if limit:
+        subj_dirs = subj_dirs[:limit]
+    done = 0
+    for sd in subj_dirs:
+        sid = os.path.basename(sd)[4:]
+        g = grp.get(sid, "pd" if sid.startswith("pd") else "hc")
+        label = PD_MAP.get(g)
+        if label is None:
+            continue
+        bdfs = sorted(glob.glob(os.path.join(sd, "ses-*", "eeg",
+                                             "*_task-rest_eeg.bdf")))
+        if not bdfs:
+            print(f"  {sid}: no BDF, skip", flush=True)
+            continue
+        all_X = []
+        n_win = 0
+        for b in bdfs:
+            try:
+                raw = mne.io.read_raw_bdf(b, preload=False, verbose="ERROR")
+            except Exception as e:
+                print(f"    {os.path.basename(b)}: read fail {e}", flush=True)
+                continue
+            pick_idx, have = map_to_19ch(raw, raw.ch_names)
+            w = n_windows(raw)
+            y = np.full(w, label, dtype=np.int64)
+            win_ids, _ = cap_indices(np.arange(w), y, max_per_class)
+            if len(win_ids) == 0:
+                continue
+            X = build_selected_windows(raw, pick_idx, win_ids)
+            all_X.append(zscore(X.astype(np.float32)).astype(np.float16))
+            n_win += w
+        if not all_X:
+            print(f"  {sid}: no data", flush=True)
+            continue
+        X = np.concatenate(all_X)
+        y = np.full(len(X), label, dtype=np.int64)
+        out = os.path.join(out_dir, f"{sid}_parkinson.npz")
+        meta = {"dataset": "ds002778", "task": "parkinson_binary",
+                "labels": PD_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": WIN_LEN, "subject": f"sub-{sid}", "group": g,
+                "channels_present": int(sum(have)), "win_sec": WIN_LEN / TARGET_SFREQ}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        print(f"  sub-{sid} ({g}): {n_win} win -> {X.shape}", flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
     "ds004504": process_ds004504,
     "siena": process_siena,
+    "ds002778": process_ds002778,
 }
 
 
