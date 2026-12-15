@@ -104,7 +104,8 @@ def main():
         subs.append(meta["subject"])
         print(f"   {meta['subject']}: feat {F.shape}, seizure={int(y.sum())}/{len(y)}", flush=True)
 
-    labels = json.load(open(files[0][:-4] + ".json"))["labels"]
+    meta0 = json.loads(str(np.load(files[0], allow_pickle=True)["meta"]))
+    labels = meta0.get("labels", ["background", "seizure"])
 
     from sklearn.metrics import roc_auc_score, balanced_accuracy_score, confusion_matrix
     from sklearn.neural_network import MLPClassifier

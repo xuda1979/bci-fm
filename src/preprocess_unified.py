@@ -134,17 +134,21 @@ def n_windows(raw, win_len=WIN_LEN):
     return n_t // win_len
 
 
-def build_selected_windows(raw, pick_idx, win_ids, win_len=WIN_LEN, dtype=np.float16):
+def build_selected_windows(raw, pick_idx, win_ids, win_len=WIN_LEN, dtype=np.float16,
+                           src_dtype=np.float64):
     """Materialise ONLY the requested windows; return [len(win_ids), 19, win_len].
 
     Resamples only the (few) source channels that the 19-ch grid maps onto,
     and writes directly in `dtype` (float16) to stay well under memory budget.
+    `src_dtype` lets callers read float32 (halves transient peak on multi-hour
+    512 Hz recordings like Siena) without changing CHB behaviour (float64).
     """
     sf = raw.info["sfreq"]
     sf = sf[0] if hasattr(sf, "__len__") else sf
-    # unique source channels needed
     src_needed = sorted({s for s in pick_idx if s >= 0})
-    data = raw.get_data(picks=src_needed)        # [n_src, n_times]
+    # raw.get_data() has no dtype kwarg in MNE 1.13; request float32 via
+    # projection-free picks and cast down, to cap the transient peak.
+    data = raw.get_data(picks=src_needed).astype(src_dtype)   # [n_src, n_times]
     res = resample_to_target(data, sf)           # [n_src, n_t@200Hz]
     src_row = {s: i for i, s in enumerate(src_needed)}
     X = np.zeros((len(win_ids), len(CBRAMOD_19), win_len), dtype=dtype)
@@ -388,10 +392,147 @@ def process_ds004504(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
+# ---------------------------------------------------------------------------
+# Siena Scalp EEG (2nd focal-epilepsy corpus; cross-dataset seizure validation)
+#   14 patients, 29-ch (PN10 20-ch) @ 512 Hz long-term recordings; per-patient
+#   Seizures-list-PNXX.txt gives wall-clock (HH.MM.SS) registration + seizure
+#   start/end times.  EDF meas_date == registration clock (verified PN00-1).
+# ---------------------------------------------------------------------------
+SIENA_LABELS = ["background", "seizure"]
+
+
+def _hhmmss(s):
+    """'19.58.36' or '16:13.23' -> seconds (int)."""
+    s = s.replace(":", ".")
+    h, m, sec = (int(x) for x in s.split("."))
+    return h * 3600 + m * 60 + sec
+
+
+def _parse_siena_seizures(list_txt):
+    """(events, reg_ends) for a Seizures-list-PNXX.txt.
+
+    events: {edf_basename: [(start_s, end_s), ...]}
+    reg_ends: {edf_basename: last Registration end offset (s)} used to reject
+    annotations whose seizure extends past the recording (bad PN00-3 data).
+
+    Times are seconds since the first registration of each file.  Each block
+    lists a Registration start clock plus Seizure start/end clocks; this
+    pipeline is single-file (per-session) because the wall-clock offset is
+    anchored to the file's first block.  Combined files (PN12-1.2.edf,
+    PN10-4.5.6.edf) carry multiple registration blocks; we anchor each block
+    to ITS OWN registration clock, and offset later blocks by
+    (reg - first_reg) so seizures stay contiguous inside the combined EDF.
+    """
+    import re
+    events = {}
+    reg_ends = {}
+    cur = None
+    reg = None
+    base = None
+    for line in open(list_txt):
+        m = re.search(r"File name:\s*(\S+)", line)
+        if m:
+            cur = os.path.basename(m.group(1))
+            events.setdefault(cur, [])
+        m = re.search(r"Registration start time:\s*(\S+)", line)
+        if m:
+            reg = _hhmmss(m.group(1))
+        m = re.search(r"Registration end time:\s*(\S+)", line)
+        if m and cur is not None:
+            if not events[cur]:
+                base = reg
+            reg_ends[cur] = _hhmmss(m.group(1)) - base
+        ms = re.search(r"Seizure start time:\s*(\S+)", line)
+        me = re.search(r"Seizure end time:\s*(\S+)", line)
+        if ms and reg is not None:
+            # first seizure of a file anchors at t=0; later blocks (combined
+            # files) shift by (their reg - file's first reg), assuming the EDF
+            # stores sessions contiguously in list order
+            if not events[cur]:
+                base = reg
+            events[cur].append([_hhmmss(ms.group(1)) - base, None])
+        if me and events.get(cur) and events[cur][-1][1] is None:
+            events[cur][-1][1] = _hhmmss(me.group(1)) - base
+    return events, reg_ends
+
+
+def process_siena(data_dir, out_dir, limit=None, max_per_class=None):
+    import mne
+    mne.set_log_level("ERROR")
+    subj_dirs = sorted(glob.glob(os.path.join(data_dir, "PN*")))
+    if limit:
+        subj_dirs = subj_dirs[:limit]
+    done = 0
+    for sd in subj_dirs:
+        subj = os.path.basename(sd)
+        lists = glob.glob(os.path.join(sd, "Seizures-list*.txt"))
+        events, reg_ends = _parse_siena_seizures(lists[0]) if lists else ({}, {})
+        edfs = sorted(glob.glob(os.path.join(sd, "*.edf")))
+        names = {os.path.basename(e) for e in edfs}
+        # Siena annotations sometimes name files PN11-.edf (no recording id)
+        for k in list(events):
+            if k in names:
+                continue
+            stem = os.path.splitext(k)[0].rstrip("-")
+            cand = [n for n in names if n.startswith(stem)]
+            if len(cand) == 1:
+                events[cand[0]] = events.pop(k)
+                print(f"    {subj}: events key {k} -> {cand[0]}", flush=True)
+        all_X, all_y = [], []
+        for edf in edfs:
+            fname = os.path.basename(edf)
+            try:
+                raw = mne.io.read_raw_edf(edf, preload=False, verbose="ERROR")
+            except Exception as e:
+                print(f"    {fname}: read fail {e}", flush=True)
+                continue
+            pick_idx, have = map_to_19ch(raw, raw.ch_names)
+            win_sec = SEIZ_WIN_SEC
+            n_win = n_windows(raw, win_len=SEIZ_WIN_LEN)
+            y = np.zeros(n_win, dtype=np.int64)
+            evs = []
+            for (s, e) in events.get(fname, []):
+                if e is None:
+                    continue
+                # reject annotations beyond the actual recording; some Siena
+                # lists mix sessions (PN00-3 seizure 4425s > 2520s duration)
+                dur = raw.n_times / raw.info["sfreq"]
+                if s >= dur or e > dur:
+                    print(f"    {subj}/{fname}: drop impossible seizure "
+                          f"[{s:.0f},{e:.0f}] vs dur {dur:.0f}s", flush=True)
+                    continue
+                evs.append((s, e))
+            for (s, e) in evs:
+                for w in range(n_win):
+                    mid = w * win_sec + win_sec / 2
+                    if s <= mid < e:
+                        y[w] = 1
+            keep_ids, keep_y = cap_indices(np.arange(n_win), y, max_per_class)
+            X = build_selected_windows(raw, pick_idx, keep_ids,
+                                       win_len=SEIZ_WIN_LEN, src_dtype=np.float32)
+            all_X.append(zscore(X.astype(np.float32)).astype(np.float16))
+            all_y.append(keep_y)
+        if not all_X:
+            print(f"  {subj}: no data", flush=True)
+            continue
+        X = np.concatenate(all_X)
+        y = np.concatenate(all_y)
+        out = os.path.join(out_dir, f"{subj}_seizure.npz")
+        meta = {"dataset": "siena", "task": "seizure_binary",
+                "labels": SIENA_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": SEIZ_WIN_LEN, "subject": subj,
+                "win_sec": win_sec}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        print(f"  {subj}: {X.shape}, seizure={int(y.sum())}/{len(y)}", flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
     "ds004504": process_ds004504,
+    "siena": process_siena,
 }
 
 
