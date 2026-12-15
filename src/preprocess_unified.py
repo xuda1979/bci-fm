@@ -597,7 +597,8 @@ def process_ds002778(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
-def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None):
+def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None,
+                     out_tag="parkinson490"):
     """OpenNeuro ds003490 (Cavanagh PD, CC0): PD/CTL rest EEG, EEGLAB .set.
 
     50 subjects (25 PD / 25 CTL); PD have two sessions = medication ON/OFF.
@@ -631,7 +632,7 @@ def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None):
         label = PD_MAP.get("pd" if group == "PD" else "hc")
         sets = sorted(glob.glob(os.path.join(sd, "ses-*", "eeg",
                                              "*_task-Rest_eeg.set")))
-        all_X, all_y, all_med = [], [], []
+        all_X, all_y, all_med, all_med_y = [], [], [], []
         for st in sets:
             ses = os.path.basename(os.path.dirname(os.path.dirname(st)))
             med = {"ses-01": info.get("s1"), "ses-02": info.get("s2")}.get(ses, "n/a")
@@ -652,21 +653,25 @@ def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None):
             X = build_selected_windows(raw, pick_idx, win_ids,
                                        src_dtype=np.float32)
             all_X.append(zscore(X.astype(np.float32)).astype(np.float16))
-            all_y.append(y)
+            all_y.append(y[win_ids])
+            med_code = 1 if med == "ON" else (0 if med == "OFF" else -1)
+            all_med_y.append(np.full(len(win_ids), med_code, dtype=np.int64))
             all_med.append(med)
         if not all_X:
             print(f"  sub-{sid} ({group}): no data, skip", flush=True)
             continue
         X = np.concatenate(all_X)
         y = np.concatenate(all_y)
+        y_med = np.concatenate(all_med_y)
         med = "|".join(sorted(set(all_med)))
-        out = os.path.join(out_dir, f"{sid}_parkinson490.npz")
+        out = os.path.join(out_dir, f"{sid}_{out_tag}.npz")
         meta = {"dataset": "ds003490", "task": "parkinson_binary",
                 "labels": PD_LABELS, "sfreq": TARGET_SFREQ,
                 "n_times": WIN_LEN, "subject": f"sub-{sid}", "group": group,
                 "med": med, "channels_present": int(sum(have)),
-                "win_sec": WIN_LEN / TARGET_SFREQ}
-        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+                "win_sec": WIN_LEN / TARGET_SFREQ,
+                "medondo": "per-window y_med: 1=ON 0=OFF -1=n/a"}
+        np.savez_compressed(out, X=X, y=y, y_med=y_med, meta=json.dumps(meta))
         print(f"  sub-{sid} ({group}, {med}): {len(X)} win -> {X.shape}",
               flush=True)
         done += 1
@@ -692,10 +697,16 @@ def main():
                     help="process at most N subjects/records")
     ap.add_argument("--max-per-class", type=int, default=400,
                     help="balanced cap of windows per class (0 = no cap)")
+    ap.add_argument("--out-tag", default=None,
+                    help="output suffix for ds003490 (default parkinson490)")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
     mpc = args.max_per_class or None
-    n = DATASETS[args.dataset](args.data_dir, args.out_dir, args.limit, mpc)
+    if args.dataset == "ds003490" and args.out_tag:
+        n = process_ds003490(args.data_dir, args.out_dir, args.limit, mpc,
+                             out_tag=args.out_tag)
+    else:
+        n = DATASETS[args.dataset](args.data_dir, args.out_dir, args.limit, mpc)
     print(f"\nDONE: {n} {args.dataset} records -> {args.out_dir}")
 
 
