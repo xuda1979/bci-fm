@@ -1,0 +1,34 @@
+{
+  "task": "dementia3",
+  "labels": [
+    "control",
+    "alzheimer",
+    "ftd"
+  ],
+  "n_subjects": 88,
+  "device": "mps",
+  "n_times": 6000,
+  "folds": [
+    {
+      "fold": 1,
+      "test_acc": 0.632258064516129,
+      "best_acc": 0.6602150537634408,
+      "per_class_acc": {
+        "1": 0.789,
+        "0": 0.64,
+        "2": 0.351
+      },
+      "subj_acc": 0.7222222222222222,
+      "subj_bal_acc": 0.6968253968253969,
+      "subj_per_class": {
+        "0": 0.833,
+        "1": 0.857,
+        "2": 0.4
+      },
+      "n_test": 465,
+      "elapsed": 636.3
+    }
+  ],
+  "mean_acc": 0.632258064516129,
+  "std_acc": 0.0
+}

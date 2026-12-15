@@ -11,6 +11,7 @@ need ~1 GB/subject.)
 Datasets consumed from data/processed_unified/*.npz (preprocess_unified.py):
     sleep_stage5   (Wake/N1/N2/N3/REM, 5-class)
     seizure_binary (CHB-MIT background/seizure, 2-class)
+    dementia3      (ds004504 control/Alzheimer's/FTD, 3-class)
 
 Usage:
   python3 src/multitask_train.py --task sleep_stage5 --folds 5 --epochs 25
@@ -96,9 +97,15 @@ class MultiTaskModel(nn.Module):
         return self.head_for(flat.shape[1], n_cls, device)(flat)
 
 
+TASK_PAT = {
+    "sleep_stage5": "_sleep",     # Sleep-EDF 5-class
+    "seizure_binary": "_seizure",  # CHB-MIT binary
+    "dementia3": "_ad",            # OpenNeuro ds004504 3-class
+}
+
 def load_task(processed_dir, task, limit=None):
-    pat = "sleep" if task == "sleep_stage5" else "seizure"
-    files = sorted(glob.glob(os.path.join(processed_dir, f"*_{pat}.npz")))
+    pat = TASK_PAT[task]
+    files = sorted(glob.glob(os.path.join(processed_dir, f"*{pat}.npz")))
     if limit:
         files = files[:limit]
     Xs, ys, subs, meta = [], [], [], None
@@ -147,6 +154,36 @@ def evaluate(model, ld, n_cls, device):
     return acc, pca
 
 
+@torch.no_grad()
+def evaluate_subjects(model, Xs, ys, idxs, n_cls, device, bs=8):
+    """Subject-level evaluation: majority-vote predictions across windows.
+
+    Diagnosis datasets (dementia) label every window of a subject with the
+    same diagnosis, so window-level accuracy over-represents subjects with
+    more windows.  Report macro-recall over subjects (the honest target).
+    """
+    model.eval()
+    votes, trues = {}, {}
+    for s in idxs:
+        X = Xs[s]
+        preds = []
+        for i in range(0, len(X), bs):
+            xb = torch.from_numpy(X[i:i + bs].astype(np.float32))
+            xb = to_dev(xb, device)
+            preds.append(model(xb, n_cls, device).argmax(-1).cpu().numpy())
+        votes[s] = np.bincount(np.concatenate(preds), minlength=n_cls).argmax()
+        trues[s] = int(ys[s][0])
+    pred = np.array([votes[s] for s in idxs], dtype=np.int64)
+    y = np.array([trues[s] for s in idxs], dtype=np.int64)
+    acc = float((pred == y).mean())
+    # classes present in this split; pca is keyed by the real class id
+    present = [c for c in range(n_cls) if (y == c).sum() > 0]
+    rec = [float((pred[y == c] == c).mean()) for c in present]
+    bal_acc = float(np.mean(rec)) if rec else 0.0
+    pca = {c: rec[i] for i, c in enumerate(present)}
+    return acc, bal_acc, pca
+
+
 def run_fold(Xs, ys, subs, fold, n_folds, n_cls, device, epochs, lr, bs):
     tr_idx, te_idx = split_by_subject(subs, fold, n_folds)
     n_times = Xs[0].shape[-1]
@@ -158,7 +195,15 @@ def run_fold(Xs, ys, subs, fold, n_folds, n_cls, device, epochs, lr, bs):
     bb = [p for n, p in model.named_parameters() if n.startswith("backbone")]
     # head is created lazily on first forward; pass head params via param group add
     opt = torch.optim.AdamW([{"params": bb, "lr": lr * 0.1}], weight_decay=0.01)
-    crit = nn.CrossEntropyLoss(label_smoothing=0.1)
+    # class-balanced loss: mitigates subject/class imbalance (e.g. dementia);
+    # floor counts so a class absent from the train split cannot explode the weight
+    tr_counts = np.bincount(np.concatenate([ys[i] for i in tr_idx]),
+                            minlength=n_cls).astype(np.float64)
+    tr_counts = np.maximum(tr_counts, 1.0)
+    w = (tr_counts.sum() / (n_cls * tr_counts)) ** 0.5
+    w = np.clip(w, 0.25, 4.0)
+    crit = nn.CrossEntropyLoss(label_smoothing=0.1,
+                               weight=torch.tensor(w, dtype=torch.float32, device=device))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
 
     t0 = time.time()
@@ -186,9 +231,14 @@ def run_fold(Xs, ys, subs, fold, n_folds, n_cls, device, epochs, lr, bs):
         if ep % 5 == 0 or ep == epochs:
             print(f"    fold{fold} ep{ep} loss={tot/max(n,1):.3f} test={acc:.3f} best={best:.3f}", flush=True)
 
+    # subject-level metrics (majority vote) reported alongside window acc
+    sbj_acc, sbj_bal, sbj_pca = evaluate_subjects(model, Xs, ys, te_idx,
+                                                  n_cls, device)
     final, pca = evaluate(model, te_ld, n_cls, device)
     return {"fold": fold, "test_acc": final, "best_acc": best,
             "per_class_acc": {str(k): round(v, 3) for k, v in pca.items()},
+            "subj_acc": sbj_acc, "subj_bal_acc": sbj_bal,
+            "subj_per_class": {str(k): round(v, 3) for k, v in sbj_pca.items()},
             "n_test": len(te_ld.dataset), "elapsed": round(time.time() - t0, 1)}
 
 
