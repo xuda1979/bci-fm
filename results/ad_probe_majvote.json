@@ -1,0 +1,72 @@
+{
+  "task": "dementia3",
+  "probe": "lr_window_majority_vote",
+  "labels": [
+    "control",
+    "alzheimer",
+    "ftd"
+  ],
+  "n_subjects": 88,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "subj_acc": 0.3888888888888889,
+      "subj_bal_acc": 0.3666666666666667,
+      "per_class": {
+        "control": 0.6,
+        "alzheimer": 0.5,
+        "ftd": 0.0
+      }
+    },
+    {
+      "fold": 1,
+      "subj_acc": 0.5,
+      "subj_bal_acc": 0.4873015873015873,
+      "per_class": {
+        "control": 0.833,
+        "alzheimer": 0.429,
+        "ftd": 0.2
+      }
+    },
+    {
+      "fold": 2,
+      "subj_acc": 0.5555555555555556,
+      "subj_bal_acc": 0.5079365079365079,
+      "per_class": {
+        "control": 0.667,
+        "alzheimer": 0.857,
+        "ftd": 0.0
+      }
+    },
+    {
+      "fold": 3,
+      "subj_acc": 0.6470588235294118,
+      "subj_bal_acc": 0.5634920634920635,
+      "per_class": {
+        "control": 0.833,
+        "alzheimer": 0.857,
+        "ftd": 0.0
+      }
+    },
+    {
+      "fold": 4,
+      "subj_acc": 0.47058823529411764,
+      "subj_bal_acc": 0.44047619047619047,
+      "per_class": {
+        "control": 0.5,
+        "alzheimer": 0.571,
+        "ftd": 0.25
+      }
+    }
+  ],
+  "mean_subj_acc": 0.5124183006535948,
+  "mean_subj_bal_acc": 0.4731746031746032,
+  "std_subj_bal_acc": 0.0662998221318431,
+  "pooled_per_class_recall": {
+    "control": 0.687,
+    "alzheimer": 0.643,
+    "ftd": 0.09
+  }
+}
