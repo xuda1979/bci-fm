@@ -1,0 +1,64 @@
+{
+  "task": "depression_bdi_regression",
+  "probe": "ridge",
+  "n_subjects": 20,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "ridge_alpha": 1.0,
+  "folds": [
+    {
+      "fold": 0,
+      "pearson_r": 0.23902370664031133,
+      "n_te_subj": 4
+    },
+    {
+      "fold": 1,
+      "pearson_r": -0.027804015756695718,
+      "n_te_subj": 4
+    },
+    {
+      "fold": 2,
+      "pearson_r": 0.1166923620796032,
+      "n_te_subj": 4
+    },
+    {
+      "fold": 3,
+      "pearson_r": -0.5107541303020178,
+      "n_te_subj": 4
+    },
+    {
+      "fold": 4,
+      "pearson_r": -0.2750819961150549,
+      "n_te_subj": 4
+    }
+  ],
+  "mean_pearson_r": -0.09158481469077077,
+  "std_pearson_r": 0.2706006274174134,
+  "mean_spearman_r": -0.07118650418749983,
+  "bdi_range": [
+    14.0,
+    30.0
+  ],
+  "bdi_by_subject": {
+    "sub-052": 29.0,
+    "sub-053": 25.0,
+    "sub-055": 27.0,
+    "sub-059": 24.0,
+    "sub-061": 24.0,
+    "sub-065": 22.0,
+    "sub-066": 18.0,
+    "sub-080": 22.0,
+    "sub-081": 29.0,
+    "sub-085": 30.0,
+    "sub-092": 19.0,
+    "sub-096": 27.0,
+    "sub-098": 22.0,
+    "sub-100": 20.0,
+    "sub-102": 23.0,
+    "sub-112": 24.0,
+    "sub-116": 14.0,
+    "sub-118": 23.0,
+    "sub-120": 14.0,
+    "sub-122": 19.0
+  }
+}
