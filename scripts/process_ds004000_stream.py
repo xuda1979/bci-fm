@@ -146,9 +146,20 @@ def main():
             meta = {"dataset": "ds004000", "task": "schizophrenia_binary",
                     "labels": LABELS, "sfreq": TARGET_SFREQ, "n_times": WIN_LEN,
                     "subject": sub, "group": group}
-            np.savez_compressed(out, X=X, y=y)
-            with open(out.replace(".npz", ".json"), "w") as f:
+            # Atomic publish: write the sidecar json first, then the npz via a
+            # temp file + os.replace.  The supervisor counts *_sz.npz to detect
+            # a full pass and may launch the probe the moment the count hits 43;
+            # without this an in-flight np.savez_compressed would appear as a
+            # complete file and the probe could load a truncated archive.
+            # ".part" does not end in .npz, so it is never counted.
+            jpath = out.replace(".npz", ".json")
+            with open(jpath + ".part", "w") as f:
                 json.dump(meta, f)
+            os.replace(jpath + ".part", jpath)
+            part = out + ".part"
+            with open(part, "wb") as fh:
+                np.savez_compressed(fh, X=X, y=y)
+            os.replace(part, out)
             print(f"  {sub}: saved {X.shape} HC/SZ={int((y==0).sum())}/{int((y==1).sum())}",
                   flush=True)
             done += 1
