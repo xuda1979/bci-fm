@@ -39,8 +39,15 @@ while [ "$restarts" -le "$MAX_RESTARTS" ]; do
 done
 
 echo "=== CHBEXP PREPROC PASS END $(date +%H:%M:%S) npz=$(count_npz) ===" >> logs/chbexp_supervisor.log
-python3 src/probe_seizure.py --tag seizure_probe24 --clf mlp > logs/seizure_probe24.log 2>&1
+# CHB-only probe: glob *_seizure.npz would also match the 7 Siena PN* npz in
+# processed_unified, silently turning the 24-vs-12-subj comparison into a
+# mixed 31-subj corpus. Rebuild a symlink dir with chb* npz only (the probe
+# reads meta from inside the npz, so npz symlinks suffice) and probe there.
+CHB24=data/processed_unified/_chb24
+rm -rf "$CHB24" && mkdir -p "$CHB24"
+for f in data/processed_unified/chb*_seizure.npz; do ln -sf "$(pwd)/$f" "$CHB24/"; done
+python3 src/probe_seizure.py --processed-dir "$CHB24" --tag seizure_probe24 --clf mlp > logs/seizure_probe24.log 2>&1
 echo "=== MLP probe done $(date +%H:%M:%S) ===" >> logs/chbexp_supervisor.log
-python3 src/probe_seizure.py --tag seizure_probe24_lr --clf lr >> logs/seizure_probe24.log 2>&1
+python3 src/probe_seizure.py --processed-dir "$CHB24" --tag seizure_probe24_lr --clf lr >> logs/seizure_probe24.log 2>&1
 echo "=== LR probe done $(date +%H:%M:%S) ===" >> logs/chbexp_supervisor.log
 tail -3 logs/seizure_probe24.log >> logs/chbexp_supervisor.log
