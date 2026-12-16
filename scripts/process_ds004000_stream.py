@@ -70,7 +70,29 @@ def process_subject(sub, group, tmp, max_win, seed=42):
             continue
         for k in tkeys:
             fetch(k, os.path.join(tmp, os.path.basename(k)))
-        raw = mne.io.read_raw_brainvision(os.path.join(tmp, os.path.basename(vhdr[0])),
+        # Some upstream .vhdr files reference a stale internal DataFile/
+        # MarkerFile name (e.g. sub-042 declares DataFile=019_P1.dat while the
+        # uploaded data file is sub-042_task-proposer_run-1_eeg.eeg).  Rewrite
+        # those two header lines to the basenames actually on disk so MNE can
+        # resolve them; otherwise read_raw_brainvision raises FileNotFoundError
+        # and the whole subject is dropped.
+        vhdr_path = os.path.join(tmp, os.path.basename(vhdr[0]))
+        tmpl = f"task-{task}_"
+        eeg_name = next((os.path.basename(k) for k in tkeys if k.endswith(".eeg")
+                         and tmpl in k), None)
+        vmrk_name = next((os.path.basename(k) for k in tkeys if k.endswith(".vmrk")
+                          and tmpl in k), None)
+        if eeg_name:
+            with open(vhdr_path, "r", errors="replace") as f:
+                lines = f.readlines()
+            for i, ln in enumerate(lines):
+                if ln.startswith("DataFile="):
+                    lines[i] = f"DataFile={eeg_name}\n"
+                elif ln.startswith("MarkerFile=") and vmrk_name:
+                    lines[i] = f"MarkerFile={vmrk_name}\n"
+            with open(vhdr_path, "w") as f:
+                f.writelines(lines)
+        raw = mne.io.read_raw_brainvision(vhdr_path,
                                           preload=True, verbose="ERROR")
         pick_idx, have = map_to_19ch(raw, raw.ch_names)
         have_any = have_any or (sum(have) >= 8)
