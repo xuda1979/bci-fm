@@ -112,7 +112,12 @@ def main():
     # participants -> group
     t = urllib.request.urlopen(f"{S3}/ds004000/participants.tsv", timeout=60).read().decode()
     rows = [ln.split("\t") for ln in t.strip().splitlines()[1:]]
-    grp = {r[0]: r[1].strip() for r in rows if len(r) >= 2}
+    # ds004000 participants.tsv uses group HC / P (patient). Normalize P -> SZ
+    # so LABELS.index() resolves; otherwise every patient raises ValueError and
+    # is silently skipped, leaving a degenerate all-HC task.
+    _norm = {"HC": "HC", "P": "SZ", "SZ": "SZ"}
+    grp = {r[0]: _norm.get(r[1].strip(), r[1].strip())
+           for r in rows if len(r) >= 2}
     subs = args.subjects or sorted(grp)
     if args.limit:
         subs = subs[:args.limit]
