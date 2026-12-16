@@ -1,0 +1,72 @@
+{
+  "task": "depression_binary",
+  "probe": "mlp",
+  "labels": [
+    "control",
+    "current_mdd"
+  ],
+  "n_subjects": 20,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.34146341463414637,
+      "bal_acc": 0.3377609108159393,
+      "n_te_subj": 5,
+      "per_class": {
+        "control": 0.323,
+        "current_mdd": 0.353
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.421875,
+      "bal_acc": 0.421875,
+      "n_te_subj": 4,
+      "per_class": {
+        "control": 0.0,
+        "current_mdd": 0.844
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.5873015873015873,
+      "bal_acc": 0.5861895161290323,
+      "n_te_subj": 4,
+      "per_class": {
+        "control": 0.516,
+        "current_mdd": 0.656
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 0.5483870967741935,
+      "bal_acc": 0.5483870967741935,
+      "n_te_subj": 4,
+      "per_class": {
+        "control": 0.581,
+        "current_mdd": 0.516
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.75,
+      "bal_acc": 0.765625,
+      "n_te_subj": 3,
+      "per_class": {
+        "control": 0.812,
+        "current_mdd": 0.719
+      }
+    }
+  ],
+  "mean_acc": 0.5298054197419855,
+  "std_acc": 0.14089600957734522,
+  "mean_bal_acc": 0.531967504743833,
+  "std_bal_acc": 0.14672560467507403,
+  "majority_baseline": 0.5579937304075235,
+  "class_counts": {
+    "control": 141,
+    "current_mdd": 178
+  }
+}

@@ -538,6 +538,10 @@ def process_siena(data_dir, out_dir, limit=None, max_per_class=None):
 PD_LABELS = ["control", "parkinson"]
 PD_MAP = {"hc": 0, "pd": 1}
 
+DEP_LABELS = ["control", "current_mdd"]
+DEP_SCID = {"Current MDD": 1,
+            "Do not meet criterion for current or past MDD": 0}
+
 
 def process_ds002778(data_dir, out_dir, limit=None, max_per_class=None):
     import mne
@@ -678,6 +682,79 @@ def process_ds003490(data_dir, out_dir, limit=None, max_per_class=None,
     return done
 
 
+def process_ds003478(data_dir, out_dir, limit=None, max_per_class=None,
+                     out_tag="dep"):
+    """OpenNeuro ds003478 (Leenings 2021, rest-EEG depression screening).
+
+    122 subjects, ~7.5 min eyes-open rest EEGLAB .set/.fdt @ 500 Hz, 64ch.
+    Emits one npz per subject that has data. meta["group"] is
+    {control, current_mdd} only for SCID-clean subjects, else "n/a" and the
+    per-window y is -1 (excluded from the binary task). meta["bdi"] carries
+    the BDI-II continuous severity score for all subjects (121/122 present),
+    so the dimensional regression uses the full corpus.
+    """
+    import mne
+    mne.set_log_level("ERROR")
+    part = os.path.join(data_dir, "participants.tsv")
+    scid, bdi = {}, {}
+    if os.path.exists(part):
+        import csv
+        for r in csv.DictReader(open(part), delimiter="\t"):
+            sid = r["participant_id"][4:]
+            s = r.get("SCID", "").strip()
+            scid[sid] = DEP_SCID.get(s, -1)
+            b = r.get("BDI", "").strip()
+            try:
+                bdi[sid] = float(b)
+            except ValueError:
+                bdi[sid] = float("nan")
+    subj_dirs = sorted(glob.glob(os.path.join(data_dir, "sub-*")))
+    if limit:
+        subj_dirs = subj_dirs[:limit]
+    done = 0
+    for sd in subj_dirs:
+        sid = os.path.basename(sd)[4:]
+        label = scid.get(sid, -1)
+        grp = {1: "current_mdd", 0: "control"}.get(label, "n/a")
+        sets = sorted(glob.glob(os.path.join(sd, "eeg", "*run-01_eeg.set")))
+        all_X, all_y = [], []
+        for st in sets:
+            try:
+                raw = mne.io.read_raw_eeglab(st, preload=False, verbose="ERROR")
+            except Exception as e:
+                print(f"    {os.path.basename(st)}: read fail {e}", flush=True)
+                continue
+            pick_idx, have = map_to_19ch(raw, raw.ch_names)
+            w = n_windows(raw)
+            y = np.full(w, label, dtype=np.int64)
+            win_ids, _ = cap_indices(np.arange(w), y, max_per_class)
+            if len(win_ids) == 0:
+                continue
+            X = build_selected_windows(raw, pick_idx, win_ids,
+                                       src_dtype=np.float32)
+            all_X.append(zscore(X.astype(np.float32)).astype(np.float16))
+            all_y.append(y[win_ids])
+        if not all_X:
+            print(f"  sub-{sid}: no data, skip", flush=True)
+            continue
+        X = np.concatenate(all_X)
+        y = np.concatenate(all_y)
+        bdi_v = float(bdi.get(sid, float("nan")))
+        out = os.path.join(out_dir, f"{sid}_{out_tag}.npz")
+        meta = {"dataset": "ds003478", "task": "depression_binary",
+                "labels": DEP_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": WIN_LEN, "subject": f"sub-{sid}", "group": grp,
+                "bdi": bdi_v,
+                "channels_present": int(sum(have)),
+                "win_sec": WIN_LEN / TARGET_SFREQ,
+                "scid_clean": label >= 0}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        print(f"  sub-{sid} ({grp}, BDI {meta['bdi']}): {len(X)} win -> {X.shape}",
+              flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
@@ -685,6 +762,7 @@ DATASETS = {
     "siena": process_siena,
     "ds002778": process_ds002778,
     "ds003490": process_ds003490,
+    "ds003478": process_ds003478,
 }
 
 
