@@ -1,0 +1,42 @@
+{
+  "task": "schizophrenia_binary",
+  "probe": "mlp",
+  "labels": [
+    "HC",
+    "SZ"
+  ],
+  "n_subjects": 23,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.927360774818402,
+      "bal_acc": 0.6284688995215311,
+      "n_te_subj": 12,
+      "per_class": {
+        "HC": 0.984,
+        "SZ": 0.273
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.8702702702702703,
+      "bal_acc": 0.6911780585249973,
+      "n_te_subj": 11,
+      "per_class": {
+        "HC": 0.901,
+        "SZ": 0.481
+      }
+    }
+  ],
+  "mean_acc": 0.8988155225443362,
+  "std_acc": 0.028545252274065847,
+  "mean_bal_acc": 0.6598234790232642,
+  "std_bal_acc": 0.03135457950173309,
+  "majority_baseline": 0.9233716475095786,
+  "class_counts": {
+    "HC": 723,
+    "SZ": 60
+  }
+}

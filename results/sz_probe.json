@@ -1,0 +1,72 @@
+{
+  "task": "schizophrenia_binary",
+  "probe": "mlp",
+  "labels": [
+    "HC",
+    "SZ"
+  ],
+  "n_subjects": 43,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.6943521594684385,
+      "bal_acc": 0.6705890263582571,
+      "n_te_subj": 9,
+      "per_class": {
+        "HC": 0.864,
+        "SZ": 0.477
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.64,
+      "bal_acc": 0.6251869985040119,
+      "n_te_subj": 9,
+      "per_class": {
+        "HC": 0.731,
+        "SZ": 0.519
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.6807817589576547,
+      "bal_acc": 0.6865007345951084,
+      "n_te_subj": 9,
+      "per_class": {
+        "HC": 0.644,
+        "SZ": 0.729
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 0.5427509293680297,
+      "bal_acc": 0.50310091522158,
+      "n_te_subj": 8,
+      "per_class": {
+        "HC": 0.642,
+        "SZ": 0.365
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.5580524344569289,
+      "bal_acc": 0.5591558003597122,
+      "n_te_subj": 8,
+      "per_class": {
+        "HC": 0.532,
+        "SZ": 0.586
+      }
+    }
+  ],
+  "mean_acc": 0.6231874564502103,
+  "std_acc": 0.06225236740351782,
+  "mean_bal_acc": 0.608906695007734,
+  "std_bal_acc": 0.06893563348035377,
+  "majority_baseline": 0.5720221606648199,
+  "class_counts": {
+    "HC": 826,
+    "SZ": 618
+  }
+}
