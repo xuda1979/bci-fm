@@ -1,0 +1,67 @@
+{
+  "task": "parkinson_binary",
+  "probe": "mlp",
+  "labels": [
+    "CTL",
+    "PD"
+  ],
+  "n_subjects": 5,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.3,
+      "bal_acc": 0.3,
+      "n_te_subj": 1,
+      "per_class": {
+        "CTL": 0.3
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.9,
+      "bal_acc": 0.9,
+      "n_te_subj": 1,
+      "per_class": {
+        "CTL": 0.9
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.2,
+      "bal_acc": 0.2,
+      "n_te_subj": 1,
+      "per_class": {
+        "CTL": 0.2
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 1.0,
+      "bal_acc": 1.0,
+      "n_te_subj": 1,
+      "per_class": {
+        "CTL": 1.0
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.0,
+      "bal_acc": 0.0,
+      "n_te_subj": 1,
+      "per_class": {
+        "PD": 0.0
+      }
+    }
+  ],
+  "mean_acc": 0.48,
+  "std_acc": 0.3969886648255842,
+  "mean_bal_acc": 0.48,
+  "std_bal_acc": 0.3969886648255842,
+  "majority_baseline": 0.8,
+  "class_counts": {
+    "CTL": 40,
+    "PD": 10
+  }
+}
