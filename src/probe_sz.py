@@ -85,6 +85,9 @@ def main():
             d = np.load(f, allow_pickle=True)
             np.save(base + ".X.npy", d["X"].astype(np.float16))
             np.save(base + ".y.npy", d["y"].astype(np.int64))
+        # meta sidecar is written by the streaming preprocessor; do not require
+        # a "meta" field inside the npz (it only stores X, y).
+        if not os.path.exists(base + ".json") and "meta" in getattr(d, "files", []):
             json.dump(json.loads(str(d["meta"])), open(base + ".json", "w"))
 
     subs, feats, ys = [], [], []
