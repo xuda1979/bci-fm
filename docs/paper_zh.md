@@ -367,9 +367,41 @@ ds004504 是现实临床数据集：88 名被试（阿尔茨海默病 36、正�
 
 ---
 
+## 参考文献
+
+1. Wang, Z., et al. CBraMod: A Cross-domain Brain Model for EEG Signal Processing. *ICLR*, 2025.
+2. Lawhern, V. J., et al. EEGNet: A Compact Convolutional Network for EEG-based Brain–Computer Interfaces. *J. Neural Eng.*, 2018.
+3. Yu, T., et al. Gradient Surgery for Multi-Task Learning. *NeurIPS*, 2020.
+4. He, H., & Wu, D. Transfer Learning for Brain–Computer Interfaces: A Euclidean Space Data Alignment Approach. *IEEE TBME*, 2019.
+5. Goldberger, A. L., et al. PhysioBank, PhysioToolkit, and PhysioNet. *Circulation*, 2000.
+6. Schalk, G., et al. BCI2000: A General-Purpose Brain–Computer Interface (BCI) System. *IEEE TBME*, 2004.（eegmmidb 采集系统）
+7. Ramsøy, T. Z. EEG Motor Movement/Imagery Dataset. PhysioNet, 2009.（eegmmidb）
+8. Wang, Z., et al. LaBraM: Large Brain Model for Learning Generic Representations for EEG. *ICLR*, 2024.
+9. Wang, Z., et al. BIOT: Biosignal Transformer for Cross-data Learning in the Wild. *NeurIPS*, 2023.
+10. Wang, J., et al. Tent: Fully Test-Time Adaptation by Entropy Minimization. *ICLR*, 2021.
+11. Sun, Y., et al. Test-Time Training with Self-Supervision for Generalization under Distribution Shifts. *ICML*, 2020.
+12. Shoeb, A., & Guttag, J. Application of Machine Learning to Epileptic Seizure Detection. *ICML*, 2010.（CHB-MIT）
+13. Goldberger, A. L., et al. PhysioNet Sleep-EDF Database（sleep-edfx/1.0.0）. PhysioNet.
+14. Ihle, M., et al. Siena Scalp EEG Database（siena-scalp-eeg/1.0.0）. PhysioNet.
+15. Kemp, B., et al. Analysis of a Sleep-Dependent Neuronal Feedback Loop: The Slow-Wave Microcontinuity of the EEG. *IEEE TBME*, 2000.（Sleep-EDF）
+16. Cavanagh, J. F. ds003490: Parkinson's auditory oddball + resting EEG. OpenNeuro, 2023.
+17. Cavanagh, J. F., et al. ds002778: Parkinson's disease resting-state EEG. OpenNeuro.
+18. Miltiadous, A., et al. ds004504: Alzheimer's disease / frontotemporal dementia resting EEG. OpenNeuro, 2023.
+19. Cavanagh, J. F., et al. ds003478: Depression (SCID) resting EEG. OpenNeuro.
+20. ds004000: Schizophrenia / healthy-control ultimatum-game EEG. OpenNeuro.
+21. ds005114: Mild traumatic brain injury (mTBI) DPX task EEG. OpenNeuro.
+22. ds008875: Parkinson's disease resting-state EEG (156 PD / 78 CTL). OpenNeuro.
+23. UCD Sleep Apnea Database（ucddb/1.0.0）. PhysioNet.
+
+> 注：以上数据集条目仅标注其公开托管平台与用途，具体下载地址见 `scripts/` 下对应下载脚本；SOTA 对照数值取自各范式公开文献报告范围（多为更宽松的协议），严格数值对比以本文同协议复现为准。
+
+---
+
 ## 附录：复现指引
 
-- 统一预处理：`python3 src/preprocess_unified.py --dataset {sleep_edf|chbmit|siena|ds004504|ds002778|ds003490|ds003478} --data-dir <raw> --out-dir data/processed_unified --max-per-class <N>`
+- 统一预处理：`python3 src/preprocess_unified.py --dataset {sleep_edf|chbmit|siena|ds004504|ds002778|ds003490|ds003478|ucddb} --data-dir <raw> --out-dir data/processed_unified --max-per-class <N>`
+- 睡眠呼吸暂停探针（UCDDB，窗级）：`python3 scripts/download_ucddb.py` → `python3 src/preprocess_unified.py --dataset ucddb --data-dir data/raw/ucddb --out-dir data/processed_unified` → `python3 src/probe_apnea.py --folds 5 --clf {mlp|lr}`
+- 脑外伤探针（ds005114）：`python3 src/probe_tbi.py --clf {mlp|lr}`（读 `_featcache/*_tbi.npy`，含被试级投票指标）
 - 睡眠探针：`python3 src/probe_sleep.py --processed-dir data/processed_unified --folds 5`
 - 癫痫探针：`python3 src/probe_seizure.py --processed-dir data/processed_unified --clf {mlp|lr}`
 - 痴呆症探针：`python3 src/probe_ad.py --processed-dir data/processed_unified --folds 5 --clf mlp`
