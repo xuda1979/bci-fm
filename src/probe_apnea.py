@@ -68,16 +68,20 @@ def main():
     ap.add_argument("--bs", type=int, default=8)
     ap.add_argument("--tag", default="apnea_probe")
     ap.add_argument("--clf", default="mlp", choices=["lr", "mlp"])
+    ap.add_argument("--suffix", default="apnea", help="npz suffix, e.g. apnea|cogload")
+    ap.add_argument("--n-times", type=int, default=6000, help="window length @200Hz")
+    ap.add_argument("--task", default=None, help="task name for JSON (default <suffix>_binary)")
     args = ap.parse_args()
+    task = args.task or f"{args.suffix}_binary"
     os.makedirs(RESULTS_DIR, exist_ok=True)
     os.makedirs(CACHE, exist_ok=True)
     dev = device()
     print(f"device={dev}", flush=True)
 
-    files = sorted(glob.glob(os.path.join(args.processed_dir, "*_apnea.npz")))
+    files = sorted(glob.glob(os.path.join(args.processed_dir, f"*_{args.suffix}.npz")))
     if not files:
-        raise SystemExit("no *_apnea.npz found")
-    backbone = CBraMod(n_chans=19, n_outputs=2, n_times=6000).to(dev)
+        raise SystemExit(f"no *_{args.suffix}.npz found")
+    backbone = CBraMod(n_chans=19, n_outputs=2, n_times=args.n_times).to(dev)
     backbone.load_state_dict(load_file(WEIGHTS), strict=False)
 
     for f in files:
@@ -149,7 +153,7 @@ def main():
 
     all_y = np.concatenate(ys)
     maj = float(np.bincount(all_y).max() / len(all_y))
-    summary = {"task": "apnea_binary", "probe": args.clf, "labels": labels,
+    summary = {"task": task, "probe": args.clf, "labels": labels,
                "n_subjects": len(uniq), "device": dev, "protocol": "grouped-5-fold",
                "folds": rows, "mean_acc": float(np.mean(accs)),
                "std_acc": float(np.std(accs)),
@@ -162,7 +166,7 @@ def main():
                                 for i in range(n_cls)}}
     out = os.path.join(RESULTS_DIR, f"{args.tag}.json")
     json.dump(summary, open(out, "w"), indent=2)
-    print(f"\napnea_binary {args.clf}-probe: acc {np.mean(accs):.3f} "
+    print(f"\n{task} {args.clf}-probe: acc {np.mean(accs):.3f} "
           f"bal {np.mean(baccs):.3f} auc {np.nanmean(aucs):.3f} "
           f"(chance={1/n_cls:.3f}, majority={maj:.3f}) -> {out}", flush=True)
 

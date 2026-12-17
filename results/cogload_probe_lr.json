@@ -1,0 +1,79 @@
+{
+  "task": "cogload_binary",
+  "probe": "lr",
+  "labels": [
+    "background",
+    "arithmetic"
+  ],
+  "n_subjects": 36,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.6576763485477178,
+      "bal_acc": 0.5604051565377532,
+      "auc": 0.6063305709023941,
+      "n_te_subj": 16,
+      "per_class": {
+        "background": 0.754,
+        "arithmetic": 0.367
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.5848101265822785,
+      "bal_acc": 0.5714285714285714,
+      "auc": 0.6145812807881773,
+      "n_te_subj": 14,
+      "per_class": {
+        "background": 0.6,
+        "arithmetic": 0.543
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.569047619047619,
+      "bal_acc": 0.5412698412698412,
+      "auc": 0.571005291005291,
+      "n_te_subj": 14,
+      "per_class": {
+        "background": 0.597,
+        "arithmetic": 0.486
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 0.6523809523809524,
+      "bal_acc": 0.5619047619047619,
+      "auc": 0.6383673469387754,
+      "n_te_subj": 14,
+      "per_class": {
+        "background": 0.743,
+        "arithmetic": 0.381
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.6738609112709832,
+      "bal_acc": 0.6177655677655678,
+      "auc": 0.6773809523809524,
+      "n_te_subj": 14,
+      "per_class": {
+        "background": 0.731,
+        "arithmetic": 0.505
+      }
+    }
+  ],
+  "mean_acc": 0.6275551915659102,
+  "std_acc": 0.042232922697372416,
+  "mean_bal_acc": 0.5705547797812991,
+  "std_bal_acc": 0.02555412803759353,
+  "mean_auc": 0.621533088403118,
+  "std_auc": 0.03531254351836716,
+  "majority_baseline": 0.746954076850984,
+  "class_counts": {
+    "background": 1594,
+    "arithmetic": 540
+  }
+}

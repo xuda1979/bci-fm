@@ -892,8 +892,57 @@ def process_ucddb(data_dir, out_dir, limit=None, max_per_class=None):
     return done
 
 
+COGLOAD_LABELS = ["background", "arithmetic"]
+COGLOAD_WIN_LEN = int(TARGET_SFREQ * 4.0)   # 4 s windows (short 60 s recordings)
+
+
+def process_eegmat(data_dir, out_dir, limit=None, max_per_class=None):
+    """PhysioNet eegmat (EEG during mental arithmetic): per subject two 60 s
+    recordings, ``_1`` = background, ``_2`` = during mental-arithmetic task.
+    Task = window-level cognitive-load binary (background vs arithmetic).
+    All recordings are 21-ch 10-20 referential @500 Hz; map to 19-ch grid.
+    Grouped-by-subject CV downstream.  meta carries group label per window.
+    """
+    import mne
+    mne.set_log_level("ERROR")
+    edfs = sorted(glob.glob(os.path.join(data_dir, "Subject*_*.edf")))
+    if limit:
+        subs = sorted({os.path.basename(e).split("_")[0] for e in edfs})[:limit]
+        edfs = [e for e in edfs if os.path.basename(e).split("_")[0] in subs]
+    done = 0
+    for edf in edfs:
+        base = os.path.basename(edf)[:-4]          # e.g. Subject00_1
+        sub, phase = base.rsplit("_", 1)
+        is_task = int(phase == "2")
+        try:
+            raw = mne.io.read_raw_edf(edf, preload=False, verbose="ERROR")
+        except Exception as e:
+            print(f"  {base}: read fail {e}", flush=True)
+            continue
+        pick_idx, have = map_to_19ch(raw, raw.ch_names)
+        n_win = n_windows(raw, win_len=COGLOAD_WIN_LEN)
+        if n_win == 0:
+            continue
+        ids = np.arange(n_win)
+        X = build_selected_windows(raw, pick_idx, ids, win_len=COGLOAD_WIN_LEN,
+                                   src_dtype=np.float32)
+        X = zscore(X.astype(np.float32)).astype(np.float16)
+        y = np.full(n_win, is_task, dtype=np.int64)
+        out = os.path.join(out_dir, f"{base}_cogload.npz")
+        meta = {"dataset": "eegmat", "task": "cogload_binary",
+                "labels": COGLOAD_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": COGLOAD_WIN_LEN, "subject": sub, "phase": phase,
+                "channels_present": int(sum(have)), "win_sec": 4.0}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        print(f"  {base}: {n_win} win, phase={'task' if is_task else 'bg'}",
+              flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
     "ucddb": process_ucddb,
+    "eegmat": process_eegmat,
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
     "ds004504": process_ds004504,
