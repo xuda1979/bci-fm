@@ -1,0 +1,98 @@
+{
+  "model": "EEGNet from scratch",
+  "task": "cogload_binary",
+  "n_subjects": 36,
+  "folds": 5,
+  "mean_acc": 0.7140396563905513,
+  "mean_bal_acc": 0.6366255928523415,
+  "mean_auc": 0.7319778646615273,
+  "std_bal_acc": 0.03942255159825189,
+  "args": {
+    "folds": 5,
+    "epochs": 30,
+    "batch_size": 32,
+    "lr": 0.01,
+    "seed": 42,
+    "tag": "eegnet_cogload",
+    "processed_dir": "data/processed_unified",
+    "suffix": "cogload"
+  },
+  "results": [
+    {
+      "fold": 1,
+      "test_subjects": [
+        "Subject35",
+        "Subject13",
+        "Subject26",
+        "Subject30",
+        "Subject16",
+        "Subject31",
+        "Subject21"
+      ],
+      "acc": 0.5316455696202531,
+      "bal_acc": 0.5807881773399015,
+      "auc": 0.6367487684729064
+    },
+    {
+      "fold": 2,
+      "test_subjects": [
+        "Subject12",
+        "Subject08",
+        "Subject17",
+        "Subject09",
+        "Subject34",
+        "Subject00",
+        "Subject04"
+      ],
+      "acc": 0.7721822541966427,
+      "bal_acc": 0.6771520146520147,
+      "auc": 0.7665445665445666
+    },
+    {
+      "fold": 3,
+      "test_subjects": [
+        "Subject29",
+        "Subject15",
+        "Subject19",
+        "Subject05",
+        "Subject11",
+        "Subject01",
+        "Subject24"
+      ],
+      "acc": 0.7833333333333333,
+      "bal_acc": 0.6333333333333333,
+      "auc": 0.7521390778533635
+    },
+    {
+      "fold": 4,
+      "test_subjects": [
+        "Subject02",
+        "Subject33",
+        "Subject03",
+        "Subject32",
+        "Subject23",
+        "Subject27",
+        "Subject10"
+      ],
+      "acc": 0.6872037914691943,
+      "bal_acc": 0.6835211056031245,
+      "auc": 0.7540633919182815
+    },
+    {
+      "fold": 5,
+      "test_subjects": [
+        "Subject22",
+        "Subject18",
+        "Subject25",
+        "Subject06",
+        "Subject20",
+        "Subject07",
+        "Subject14",
+        "Subject28"
+      ],
+      "acc": 0.7958333333333333,
+      "bal_acc": 0.6083333333333333,
+      "auc": 0.7503935185185185
+    }
+  ]
+}
