@@ -755,7 +755,145 @@ def process_ds003478(data_dir, out_dir, limit=None, max_per_class=None,
     return done
 
 
+# ---------------------------------------------------------------------------
+# UCDDB (UCD Sleep Apnea DB): apnea/hypopnea event detection from EEG (binary)
+# ---------------------------------------------------------------------------
+APNEA_LABELS = ["no_event", "event"]
+_UCD_TYPES = {"HYP-O", "HYP-C", "HYP-M", "APNEA-O", "APNEA-C", "APNEA-M",
+              "OBSTRUCTIVE APNEA", "CENTRAL APNEA", "MIXED APNEA",
+              "HYPOPNEA", "APNEA"}
+
+
+def _parse_ucddb_events(evt_txt):
+    """Return [(onset_sec, dur_sec), ...] for respiratory events.
+
+    respevt.txt rows: 'HH:MM:SS  TYPE  PB/CS  Duration(s)  ...'.  Only lines
+    whose type token looks like a respiratory event are kept; duration is the
+    first small integer token after the type (falls back to 15 s if absent).
+    """
+    import re
+    evs = []
+    t0 = None
+    with open(evt_txt) as f:
+        for line in f:
+            m = re.match(r"\s*(\d\d):(\d\d):(\d\d)\s+(\S+)", line)
+            if not m:
+                continue
+            hh, mm, ss, typ = m.groups()
+            if typ.upper() not in _UCD_TYPES:
+                continue
+            onset = int(hh) * 3600 + int(mm) * 60 + int(ss)
+            rest = line[m.end():].split()
+            dur = 15
+            for tok in rest[:3]:
+                tok = tok.strip()
+                if tok.isdigit():
+                    v = int(tok)
+                    if 5 <= v <= 120:
+                        dur = v
+                        break
+            evs.append((onset, dur))
+    return evs
+
+
+def process_ucddb(data_dir, out_dir, limit=None, max_per_class=None):
+    """UCDDD sleep-apnea: 30 s EEG windows labelled 'event' if they overlap a
+    scored apnea/hypopnea event.  Channels C3A2/C4A1 (referential) are renamed
+    to C3/C4 then spatially broadcast to the 19-ch grid.  Grouped-by-subject
+    CV downstream.  meta carries clinical PSG AHI for a secondary analysis.
+    """
+    import mne
+    mne.set_log_level("ERROR")
+    # clinical AHI table
+    ahi = {}
+    xls = os.path.join(data_dir, "SubjectDetails.xls")
+    if os.path.exists(xls):
+        try:
+            import pandas as pd
+            df = pd.read_excel(xls)
+            for _, r in df.iterrows():
+                ahi[str(r["Study Number"]).strip().lower()] = float(r["PSG AHI"])
+        except Exception as e:
+            print(f"  AHI table read failed: {e}", flush=True)
+    recs = sorted(glob.glob(os.path.join(data_dir, "*.rec")))
+    if limit:
+        recs = recs[:limit]
+    done = 0
+    for rec in recs:
+        sub = os.path.basename(rec)[:-4]
+        evt_txt = os.path.join(data_dir, f"{sub}_respevt.txt")
+        if not os.path.exists(evt_txt):
+            print(f"  {sub}: no respevt, skip", flush=True)
+            continue
+        evs = _parse_ucddb_events(evt_txt)
+        # MNE refuses .rec; expose via a temporary .edf symlink
+        link = os.path.join(data_dir, sub + ".edf")
+        try:
+            if os.path.lexists(link):
+                os.remove(link)
+            os.symlink(os.path.abspath(rec), link)
+            raw = mne.io.read_raw_edf(link, preload=False, verbose="ERROR")
+        except Exception as e:
+            print(f"  {sub}: read fail {e}", flush=True)
+            if os.path.lexists(link):
+                os.remove(link)
+            continue
+        # rename referential EEG -> 10-20 electrode so the montage maps it
+        ren = {}
+        for ch in raw.ch_names:
+            cu = ch.upper()
+            if cu.startswith("C3"):
+                ren[ch] = "C3"
+            elif cu.startswith("C4"):
+                ren[ch] = "C4"
+            elif cu.startswith("FP1"):
+                ren[ch] = "Fp1"
+            elif cu.startswith("FP2"):
+                ren[ch] = "Fp2"
+            elif cu.startswith("O1"):
+                ren[ch] = "O1"
+            elif cu.startswith("O2"):
+                ren[ch] = "O2"
+        if ren:
+            raw.rename_channels(ren)
+        pick_idx, have = map_to_19ch(raw, raw.ch_names)
+        win_sec = WIN_LEN / TARGET_SFREQ
+        n_win = n_windows(raw)
+        if n_win == 0:
+            if os.path.lexists(link):
+                os.remove(link)
+            continue
+        y = np.zeros(n_win, dtype=np.int64)
+        for onset, dur in evs:
+            w_lo = int(onset // win_sec)
+            w_hi = int((onset + dur) // win_sec)
+            for w in range(max(0, w_lo), min(n_win - 1, w_hi) + 1):
+                y[w] = 1
+        keep_ids, keep_y = cap_indices(np.arange(n_win), y, max_per_class)
+        X = build_selected_windows(raw, pick_idx, keep_ids,
+                                   src_dtype=np.float32)
+        X = zscore(X.astype(np.float32)).astype(np.float16)
+        y = keep_y
+        if os.path.lexists(link):
+            os.remove(link)
+        out = os.path.join(out_dir, f"{sub}_apnea.npz")
+        meta = {"dataset": "ucddb", "task": "apnea_binary",
+                "labels": APNEA_LABELS, "sfreq": TARGET_SFREQ,
+                "n_times": WIN_LEN, "subject": sub,
+                "ahi": ahi.get(sub, float("nan")),
+                "n_events": len(evs),
+                "channels_present": int(sum(have)),
+                "win_sec": win_sec}
+        np.savez_compressed(out, X=X, y=y, meta=json.dumps(meta))
+        pos = int(y.sum())
+        print(f"  {sub}: {n_win} win, {len(evs)} events -> {X.shape}, "
+              f"pos={pos} ({pos/len(y):.2f}) AHI={meta['ahi']}", flush=True)
+        done += 1
+    return done
+
+
 DATASETS = {
+    "ucddb": process_ucddb,
     "sleep_edf": process_sleep_edf,
     "chbmit": process_chbmit,
     "ds004504": process_ds004504,
