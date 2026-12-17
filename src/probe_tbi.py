@@ -141,6 +141,32 @@ def main():
         rows.append({"fold": fold, "acc": acc, "bal_acc": bal_acc,
                      "n_te_subj": len(te), "per_class": pca})
 
+    # subject-level metrics: each subject is one sample (mean predicted prob -> argmax).
+    # Other probes report window-level; for mTBI the cohort is imbalanced per subject
+    # so we also report the honest subject-level macro-recall.
+    from sklearn.metrics import balanced_accuracy_score
+    s_accs, s_baccs = [], []
+    for fold in range(args.folds):
+        test = set(uniq[fold::args.folds])
+        tr = [i for i, s in enumerate(subs) if s not in test]
+        te = [i for i, s in enumerate(subs) if s in test]
+        Xtr = np.concatenate([feats[i] for i in tr]); ytr = np.concatenate([ys[i] for i in tr])
+        mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
+        Xtr = (Xtr - mu) / sd
+        if args.clf == "mlp":
+            clf = MLPClassifier(hidden_layer_sizes=(256,), max_iter=300,
+                                early_stopping=True, random_state=42)
+        else:
+            clf = LogisticRegression(max_iter=2000, class_weight="balanced")
+        clf.fit(Xtr, ytr)
+        yt, pt = [], []
+        for i in te:
+            p = clf.predict_proba((feats[i] - mu) / sd)  # [n_win, 2]
+            yt.append(int(ys[i][0])); pt.append(int(np.argmax(p.mean(0))))
+        yt, pt = np.array(yt), np.array(pt)
+        s_accs.append(float((pt == yt).mean()))
+        s_baccs.append(float(balanced_accuracy_score(yt, pt)))
+
     # majority-class baseline = most frequent class fraction over all test folds
     all_y = np.concatenate(ys)
     maj = float(np.bincount(all_y).max() / len(all_y))
@@ -150,6 +176,10 @@ def main():
                "std_acc": float(np.std(accs)),
                "mean_bal_acc": float(np.mean(baccs)),
                "std_bal_acc": float(np.std(baccs)),
+               "subject_mean_acc": float(np.mean(s_accs)),
+               "subject_std_acc": float(np.std(s_accs)),
+               "subject_mean_bal_acc": float(np.mean(s_baccs)),
+               "subject_std_bal_acc": float(np.std(s_baccs)),
                "majority_baseline": maj,
                "class_counts": {labels[i]: int((all_y == i).sum())
                                 for i in range(n_cls)}}

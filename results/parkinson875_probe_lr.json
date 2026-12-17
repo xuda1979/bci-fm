@@ -1,0 +1,72 @@
+{
+  "task": "parkinson_binary",
+  "probe": "lr",
+  "labels": [
+    "CTL",
+    "PD"
+  ],
+  "n_subjects": 234,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.6363636363636364,
+      "bal_acc": 0.5868421052631578,
+      "n_te_subj": 47,
+      "per_class": {
+        "CTL": 0.427,
+        "PD": 0.746
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.6037735849056604,
+      "bal_acc": 0.6065794036061026,
+      "n_te_subj": 47,
+      "per_class": {
+        "CTL": 0.616,
+        "PD": 0.597
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.639751552795031,
+      "bal_acc": 0.6205115067674309,
+      "n_te_subj": 47,
+      "per_class": {
+        "CTL": 0.559,
+        "PD": 0.682
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 0.5987654320987654,
+      "bal_acc": 0.544313657607755,
+      "n_te_subj": 47,
+      "per_class": {
+        "CTL": 0.387,
+        "PD": 0.702
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.5047619047619047,
+      "bal_acc": 0.4733682404983299,
+      "n_te_subj": 46,
+      "per_class": {
+        "CTL": 0.377,
+        "PD": 0.569
+      }
+    }
+  ],
+  "mean_acc": 0.5966832221849996,
+  "std_acc": 0.048853973859566455,
+  "mean_bal_acc": 0.5663229827485552,
+  "std_bal_acc": 0.05310932958404354,
+  "majority_baseline": 0.6589486858573217,
+  "class_counts": {
+    "CTL": 545,
+    "PD": 1053
+  }
+}

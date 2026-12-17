@@ -1,0 +1,76 @@
+{
+  "task": "mtbi_binary",
+  "probe": "mlp",
+  "labels": [
+    "CTL",
+    "TBI"
+  ],
+  "n_subjects": 90,
+  "device": "mps",
+  "protocol": "grouped-5-fold",
+  "folds": [
+    {
+      "fold": 0,
+      "acc": 0.5182648401826484,
+      "bal_acc": 0.47988925137362637,
+      "n_te_subj": 18,
+      "per_class": {
+        "CTL": 0.253,
+        "TBI": 0.707
+      }
+    },
+    {
+      "fold": 1,
+      "acc": 0.5302435192458759,
+      "bal_acc": 0.5051325887090646,
+      "n_te_subj": 18,
+      "per_class": {
+        "CTL": 0.348,
+        "TBI": 0.663
+      }
+    },
+    {
+      "fold": 2,
+      "acc": 0.6905689789555729,
+      "bal_acc": 0.6476498879597749,
+      "n_te_subj": 18,
+      "per_class": {
+        "CTL": 0.519,
+        "TBI": 0.777
+      }
+    },
+    {
+      "fold": 3,
+      "acc": 0.749423520368947,
+      "bal_acc": 0.721776122923476,
+      "n_te_subj": 18,
+      "per_class": {
+        "CTL": 0.671,
+        "TBI": 0.772
+      }
+    },
+    {
+      "fold": 4,
+      "acc": 0.5294117647058824,
+      "bal_acc": 0.5243897207087391,
+      "n_te_subj": 18,
+      "per_class": {
+        "CTL": 0.448,
+        "TBI": 0.601
+      }
+    }
+  ],
+  "mean_acc": 0.6035825246917852,
+  "std_acc": 0.09694870591418338,
+  "mean_bal_acc": 0.5757675143349361,
+  "std_bal_acc": 0.0930668588966544,
+  "subject_mean_acc": 0.5888888888888889,
+  "subject_std_acc": 0.11967032904743342,
+  "subject_mean_bal_acc": 0.5350685425685426,
+  "subject_std_bal_acc": 0.08627632530044901,
+  "majority_baseline": 0.6284597341673183,
+  "class_counts": {
+    "CTL": 2376,
+    "TBI": 4019
+  }
+}
