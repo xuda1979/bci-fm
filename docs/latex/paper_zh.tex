@@ -1,0 +1,1412 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{space}{xeCJK}
+\documentclass[
+  chinese,
+  11pt,
+]{ctexart}
+\usepackage{xcolor}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \ifXeTeX
+    \usepackage{xeCJK}
+    \setCJKmainfont[]{Songti SC}
+    \setCJKsansfont[]{PingFang SC}
+  \fi
+  \ifLuaTeX
+    \usepackage[]{luatexja-fontspec}
+    \setmainjfont[]{Songti SC}
+  \fi
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\ifLuaTeX
+\usepackage[bidi=basic,shorthands=off,provide=*]{babel}
+\else
+\usepackage[bidi=default,shorthands=off,provide=*]{babel}
+\fi
+\ifLuaTeX
+  \usepackage{selnolig} % disable illegal ligatures
+\fi
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdflang={zh-CN},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{一个脑电基础模型的多种输入与多任务输出：跨数据集、多疾病诊断的工程实践与对照评估}\label{ux4e00ux4e2aux8111ux7535ux57faux7840ux6a21ux578bux7684ux591aux79cdux8f93ux5165ux4e0eux591aux4efbux52a1ux8f93ux51faux8de8ux6570ux636eux96c6ux591aux75beux75c5ux8bcaux65adux7684ux5de5ux7a0bux5b9eux8df5ux4e0eux5bf9ux7167ux8bc4ux4f30}
+
+\textbf{徐大勖、郑志敏}
+
+\emph{单位：独立研究}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{摘要}\label{ux6458ux8981}
+
+脑电（EEG）基础模型（如
+CBraMod）被寄予厚望：一个预训练骨干网络应当能在多种异构 EEG
+范式------运动想象、睡眠分期、癫痫检测等------上微调，并同时服务多种疾病诊断。本文对这一叙事做直接的工程验证与对照评估。我们构建了一套\textbf{统一的多数据集预处理流水线}，把异质数据集的电极配置、采样率、任务标签统一映射到
+CBraMod 期望的 19 通道 @ 200 Hz
+格式，并实现"最近电极三维空间广播"以兼容任意导联（双极导联、2
+通道睡眠、23
+通道癫痫均可）。在该流水线上，我们跨十四类公开数据集、十四种任务（分类 +
+连续回归）做了严格跨被试评估，并附加跨数据集验证：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{运动想象（MI），PhysioNet eegmmidb，109 被试、4 分类}：CBraMod
+  微调 + 欧氏对齐（EA）= \textbf{59.1\% ±
+  1.9\%}，显著高于典型文献跨被试基线（40--50\%），与从零训练的
+  EEGNet（58.7\%）同阶；朴素的异构多任务会\textbf{损害}主任务（→53.6\%，本组负结果）。
+\item
+  \textbf{睡眠分期，Sleep-EDF，60 被试（16 夜间 + 44 白天）、5
+  分类（Wake/N1/N2/N3/REM）}：冻结 CBraMod 特征 + MLP 探针，5
+  折被试交叉验证：夜间队列 \textbf{84.4\% ± 3.7\%}（达 SOTA
+  区间），白天队列 76.2\%±0.9\%，混合 60 被试
+  79.0\%±1.5\%；跨队列迁移呈不对称性（夜间→白天 46.4\%，反向
+  76.8\%）。数字与域敏感边界一并如实报告。
+\item
+  \textbf{癫痫检测，CHB-MIT（12 被试 → 全库 21 含发作被试）+ Siena 7
+  被试、二分类（含跨数据集验证）}：冻结特征 +
+  探针，留一被试（LOSO）。CHB-MIT 12 被试 \textbf{AUC 0.749}、平衡准确率
+  \textbf{0.694}、敏感度 \textbf{0.602}；\textbf{扩到全库 21
+  含发作被试}后 LOSO \textbf{AUC 0.719（MLP）/ 0.739（LR）}、平衡准确率
+  \textbf{0.644 / 0.669}、敏感度 \textbf{0.393 /
+  0.613}------总体水平稳定（AUC 0.72--0.74 区间），正样本
+  1633→2575，但随被试异质性增大敏感度/特异度需靠分类器权衡（LR 在保留
+  AUC 的同时把敏感度提到 0.613）；第二个独立局灶癫痫语料 Siena 上 LOSO
+  \textbf{AUC 0.735}（结果可复现），但\textbf{跨数据集迁移跌至
+  0.575--0.596}------数据集内 0.72--0.75 的水平稳定成立，跨医院协议
+  0.55--0.60 的边界如实报告。我们如实报告这一规模增益与泛化难度的权衡。
+\item
+  \textbf{痴呆症诊断，OpenNeuro ds004504，88 被试、3
+  分类（正常对照/阿尔茨海默病/额颞叶痴呆）}：闭眼静息态 EEG。冻结特征 +
+  被试平均探针得\textbf{平衡准确率 0.481 ± 0.068}；有监督微调 CBraMod
+  骨干后提升至 \textbf{0.590 ±
+  0.070}，其中对文献公认最难的额颞叶痴呆（FTD）类别召回从 0.17 提升到
+  0.43。这验证了"统一骨干 +
+  有监督微调"对真实神经退行性疾病诊断的价值，同时如实报告其跨被试平衡准确率仍低于文献中被试内/波形级调优报告。
+\item
+  \textbf{帕金森病诊断 + 药物态，OpenNeuro ds002778 + ds003490 双语料、2
+  分类（帕金森病/对照）}：闭眼静息态 EEG。冻结探针 \textbf{0.647 ±
+  0.112}（ds002778，31 被试）与有监督微调 \textbf{0.627 ± 0.116}
+  均不超过多数类基线
+  0.662------\textbf{负面结果}：与痴呆症不同，同一微调协议在此数据上无增益，提示微调增益取决于任务内在可分性而非方案本身。该负结果在第二个独立
+  PD 语料 ds003490（24 被试，11 PD/13 对照）上稳定复现（冻结探针
+  \textbf{0.500 ±
+  0.054}，恰为随机水平），跨数据集迁移两条方向也均不高于随机（0.445 /
+  0.528），界定出"静息态
+  PD/对照二分类在当前数据规模下的真实可分性边界"。在 ds003490 的 11 名
+  PD 被试上进一步做\textbf{药物 ON/OFF
+  态}（每位患者服药/停药双会话）：被试内 5 折平衡准确率 \textbf{0.824 ±
+  0.091}（11 人全部 \textgreater0.65），而跨被试 LOSO 仅 \textbf{0.493 ±
+  0.136}（随机）------药物态电生理信号真实存在但以患者特异形态存在，解释了为何跨被试疾病标签近随机。
+\item
+  \textbf{抑郁症诊断，OpenNeuro ds003478、SCID 干净子集 20 被试二分类 +
+  全语料 BDI 连续回归}：睁眼静息态 EEG。SCID 明确的当前抑郁 vs
+  从未抑郁分组 5 折冻结探针仅 \textbf{0.532 ± 0.147}（MLP）与
+  \textbf{0.443 ±
+  0.098}（LR），恰为/低于随机------\textbf{负结果}，但成因有信息量：该语料"对照组"实为
+  BDI 19--29 的亚临床高自评个体，与 MDD
+  组自评严重度几乎完全重叠，任务保真度被研究设计抹平；BDI
+  连续回归亦不高于随机。这是继帕金森后第二个独立疾病任务的稳定负结果，进一步界定仅凭"带标签的静息
+  EEG"不足以定义可分诊断------标记的临床有效性（结构访谈 vs
+  自评）决定任务保真度。
+\item
+  \textbf{精神分裂症诊断，OpenNeuro ds004000，43 被试（HC 24 / SZ
+  19）二分类}：最后通牒博弈任务态（proposer/responder 双 run，任务态
+  EEG）。冻结特征 + MLP 探针，分组 5 折：plain accuracy \textbf{0.623 ±
+  0.062}（多数类 0.572），被试级宏平衡准确率 \textbf{0.609 ±
+  0.069}（随机 0.5，+10.9
+  pt）------\textbf{弱正向但非平凡}：精神分裂症任务态 EEG
+  存在可跨被试泛化的微弱群体级结构，与痴呆症（0.59）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成对照，进一步界定"区分度不足"并非所有疾病任务的共性，而是疾病特异性状。
+\end{enumerate}
+
+我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费十四类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
+SOTA；（2）\textbf{冻结特征探针是廉价而可靠的跨任务评估手段}，能在消费级
+Apple Silicon
+笔记本上于数分钟内给出可信数字；（3）\textbf{任务越稀有、越不平衡（如癫痫），越暴露冻结探针在跨被试泛化上的边界}，该边界在跨数据集验证中系统性出现（数据集内
+\textasciitilde0.74 vs 跨数据集
+\textasciitilde0.58）；有监督微调改善部分任务（痴呆
+0.481→0.590），但对区分度不足的任务（帕金森
+0.65→0.63）无益------这为后续更多被试、更精细标记与域对齐指明了方向。全部代码、预处理产物与逐折
+JSON 结果开源存档，可精确复现。
+
+\textbf{关键词}：脑电基础模型、多数据集、多任务、运动想象、睡眠分期、癫痫检测、精神分裂症、跨被试、负结果、CBraMod
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{1. 引言}\label{1-ux5f15ux8a00}
+
+脑电（EEG）是无创、便携、低成本的脑功能记录手段，广泛用于脑机接口、神经康复与疾病筛查。其公认的核心瓶颈是\textbf{跨被试泛化差}：个体间解剖与电生理差异极大，A
+病人训练的模型到 B 病人身上往往大幅下降。
+
+"基础模型"范式被引入 EEG
+领域以求解此题：LaBraM、BIOT、EEGformer、CBraMod 等在大规模 EEG
+语料上自监督预训练，再下游微调。更强的叙事认为：\textbf{一个骨干网络同时服务多种异构范式与多种疾病诊断}，应优于单任务微调，因为辅助任务能正则化表征、让大量（多数无标注的）异构记录时间变得有用。
+
+本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在十四类公开数据集、十四种任务上加跨数据集验证来评估同一
+CBraMod 骨干，重点关注三个问题：
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Q1（多数据集输入）}：一套预处理流水线能否把异质数据集（电极、采样率、任务）统一到基础模型输入格式？
+\item
+  \textbf{Q2（多任务输出）}：同一（冻结或微调的）骨干能否在多个范式、多种疾病诊断上给出有竞争力的结果？
+\item
+  \textbf{Q3（诚实的边界）}：在哪些任务上该方法接近/超越
+  SOTA，在哪些任务上暴露局限？
+\end{itemize}
+
+我们对 Q1 给出肯定的工程答案（统一流水线）；对 Q2
+给出"标准范式达标、稀有范式受限"的分化答案；对 Q3
+给出癫痫任务的诚实负向/弱正向证据。本文的价值在于\textbf{可复现的多任务工程底座
++ 逐任务的对照评估 + 不含粉饰的边界报告}。
+
+\subsubsection{贡献}\label{ux8d21ux732e}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{一套统一的多数据集预处理流水线}：异质 → 19 通道 @ 200 Hz
+  的通用映射，最近电极三维空间广播兼容任意导联；float16 + 内存映射 +
+  "先计数/上限后物化"的内存安全设计，使 16 GB 内存机器可处理全量数据。
+\item
+  \textbf{跨十四类数据集、十四种任务的实测评估 + 跨数据集验证}：MI 4
+  分类 59.1\%、睡眠 5 分类 60 被试（夜间 84.4\%、白天 76.2\%、混合
+  79.0\%）、癫痫二分类 CHB-MIT 12→21 含发作被试 LOSO（全库 AUC
+  0.719/0.739、平衡准确率 0.644/0.669）且在第二个独立癫痫语料 Siena
+  上交叉验证（7 被试 LOSO AUC 0.735，跨数据集迁移 0.575--0.596）、痴呆症
+  3 分类被试级平衡准确率 0.59±0.07（微调，FTD 召回 0.17→0.43）、帕金森病
+  2 分类三独立语料一致负结果（ds002778 31 被试 探针 0.647 vs 微调
+  0.627；ds003490 24 被试 \ensuremath{\approx}随机 0.500；ds008875 234 被试
+  0.594/0.566，均不超多数类，跨 289 名被试排除小样本偶然；跨数据集迁移
+  0.445/0.528 均不高于随机）与帕金森药物 ON/OFF 态（11 名 PD
+  被试，被试内 0.824±0.091 清晰可解码、跨被试 LOSO 0.493±0.136
+  随机------药物态信号真实但患者特异）、抑郁症 SCID
+  二分类（ds003478，SCID 干净子集 20 被试，冻结探针
+  0.532±0.147/0.443±0.098
+  恰为或低于随机------负结果，成因是亚临床高自评对照）与全语料 BDI
+  连续回归（第三种输出类型）、精神分裂症二分类（ds004000，43 被试 HC
+  24/SZ 19，分组 5 折宏平衡准确率 0.609±0.069 显著高于随机、plain 0.623
+  略超多数类 0.572------弱正向）、轻度创伤性脑损伤 mTBI
+  二分类（ds005114，90 被试 DPX 任务态，被试级平衡准确率 0.535/0.570
+  不超多数类 0.628------负结果）与睡眠呼吸暂停事件检测（UCDDB，25
+  被试整夜 PSG，30 s 窗 EEG，13,837 窗/正类 29\%，平衡准确率
+  0.497/0.522、AUC 0.539 贴随机------负结果，主诊断信号不在
+  EEG），逐任务对照 SOTA，并报告跨队列/跨数据集迁移边界。
+\item
+  \textbf{廉价可靠的冻结特征探针协议}：前向一次 + 缓存 +
+  廉价分类器，数分钟出结果，适配消费级硬件。
+\item
+  \textbf{诚实的边界分析}：明确睡眠任务可跨数据集迁移、癫痫任务受稀有正样本与跨被试分布差异限制的成因。
+\item
+  \textbf{完全可复现}：代码、预处理产物、逐折 JSON 全部开源。
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{2. 相关工作}\label{2-ux76f8ux5173ux5de5ux4f5c}
+
+\textbf{传统与从零训练模型。} 运动想象领域的 CSP+SVM/LDA
+长期是标准，但被试专属滤波器跨人泛化差（4 分类 eegmmidb 跨被试典型
+35--45\%）。EEGNet（Lawhern 等，2018）是紧凑卷积基线（约 2k
+参数），文献常报 40--50\%，但我们对齐协议后可到
+57--59\%，凸显文献数字对协议的敏感性。
+
+\textbf{EEG 基础模型。} LaBraM、BIOT、EEGformer、CBraMod（ICLR
+2025）在大规模 EEG 语料上预训练 Transformer。CBraMod 以"通道 ×
+时间块"的十字交叉注意力建模，发布 19 MB
+检查点，微调成本低，是消费级硬件上的理想试验台。其
+\texttt{forward(return\_features=True)} 返回
+\texttt{{[}B,\ 19,\ n\_patch,\ d{]}} 特征，仅末端层固定于
+n\_patch=4，故可用自带头部支持变长窗口与变任务------这正是我们多数据集多任务工程的关键接口。
+
+\textbf{睡眠分期与癫痫检测。} 睡眠 5 分类（AASM 标准）在 Sleep-EDF 上
+SOTA 约
+80--85\%（多为被试内或以单通道原始信号训练的深度模型）。癫痫检测在
+CHB-MIT 上多以患者内或短时窗（1--4
+s）评估，AUC/敏感度高度依赖协议。我们采用\textbf{严格跨被试}协议，因而数字更保守、更接近真实部署。
+
+\textbf{冻结特征探针。} "预训练模型 +
+线性/浅层探针"是表征学习中评估特征质量的标准手段（cf. LaBraM/BIOT 的
+linear probing）。它前向一次、无需反传 19M
+参数骨干，在多数据集多任务场景下尤其经济。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{3. 方法}\label{3-ux65b9ux6cd5}
+
+\subsubsection{3.1
+统一多数据集预处理（工程核心）}\label{31-ux7edfux4e00ux591aux6570ux636eux96c6ux9884ux5904ux7406ux5de5ux7a0bux6838ux5fc3}
+
+目标：把任意 EEG 数据集映射到 CBraMod 期望的
+\texttt{19\ 通道\ @\ 200\ Hz} 像素网格。
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{电极规范化}：\texttt{\_canon\_elec}
+  去掉尾点、统一大小写；双极导联（如 \texttt{Fp1-F7}）先解析出组成电极。
+\item
+  \textbf{三维空间广播}：\texttt{\_source\_positions} 用 10-20
+  系统标准三维坐标；对双极通道取组成电极坐标的均值，得到等效位置。
+\item
+  \textbf{最近电极映射}：\texttt{map\_to\_19ch} 对 19
+  个目标电极，各自寻找三维欧氏距离最近的源通道，返回
+  \texttt{pick\_idx{[}19{]}} 与
+  \texttt{have{[}19{]}}（缺失位以全零填充）。这样 23
+  通道双极（CHB-MIT）、2 通道（Sleep-EDF 的 Fpz-Cz/Pz-Oz）、64
+  通道（eegmmidb）都能落到同一网格。
+\item
+  \textbf{重采样与归一化}：\texttt{resample\_to\_target} 用
+  \texttt{resample\_poly} 统一到 200 Hz；\texttt{zscore}
+  逐窗逐通道标准化。
+\item
+  \textbf{内存安全}：先 \texttt{n\_windows} 廉价计数 →
+  \texttt{cap\_indices} 在物化\textbf{前}按类平衡抽样 →
+  \texttt{build\_selected\_windows}
+  仅重采样\textbf{所需通道}、仅物化\textbf{选中窗口}、直接写
+  float16。配合
+  \texttt{np.load(mmap\_mode=\textquotesingle{}r\textquotesingle{})}
+  读取，使单作业内存远低于 1 GiB，16 GB 机器可处理全量数据。
+\end{itemize}
+
+任务特有的标签与窗口：
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{运动想象（eegmmidb）}：19 通道子集，4 s（800 样本）窗口，4
+  类（左手/右手/双脚/舌头）。
+\item
+  \textbf{睡眠分期（Sleep-EDF）}：30 s（6000 样本）窗口，5
+  类（Wake/N1/N2/N3/REM），由 Hypnogram 解析 AASM 标签（Stage 3 与 4
+  合并为 N3）。
+\item
+  \textbf{癫痫检测（CHB-MIT）}：4 s（800
+  样本）窗口，二分类（背景/发作），由 summary
+  文件解析发作起止时间，按窗中心落入发作区间判定正类。
+\item
+  \textbf{痴呆症诊断（ds004504）}：闭眼静息态，30 s（6000 样本）窗口，3
+  分类（正常对照/阿尔茨海默病/额颞叶痴呆）；每窗标签即被试的唯一诊断，评估必须按被试切分。
+\end{itemize}
+
+\subsubsection{3.2
+冻结特征探针协议}\label{32-ux51bbux7ed3ux7279ux5f81ux63a2ux9488ux534fux8bae}
+
+对每个数据集：以预训练 CBraMod（\texttt{n\_chans=19}）在 eval
+模式下\textbf{前向一次}，取
+\texttt{return\_features=True{[}"features"{]}}，将
+\texttt{{[}B,19,P,d{]}} 池化为 \texttt{{[}B,3d{]}}（对通道与时间块取
+mean/std/max 拼接），缓存到磁盘；随后在缓存特征上训练廉价分类器：
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{睡眠与运动想象}：被试 K 折交叉验证（睡眠 5 折、60
+  被试，另附跨队列 SC\ensuremath{\leftrightarrow}ST 迁移；MI 沿用既有 4 折微调结果）。
+\item
+  \textbf{癫痫}：留一被试（LOSO），因类极不平衡，报告平衡准确率、AUC、敏感度、特异度，并在训练集上搜索最优平衡准确率阈值。
+\end{itemize}
+
+该协议前向一次即可复用，配合缓存，重跑分类仅需数秒。
+
+\subsubsection{3.3 模型}\label{33-ux6a21ux578b}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{CBraMod}：19 通道、块长 200 样本、enc\_dim=200。睡眠 30
+  s（n\_patch=30）、癫痫 4 s（n\_patch=4）均可经
+  \texttt{return\_features} 处理。
+\item
+  \textbf{MI 微调}：末端层微调 + 差分学习率（骨干
+  lr×0.1），欧氏对齐（EA）按被试白化通道协方差后逐窗
+  z-score，无标签泄漏。
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{4. 实验}\label{4-ux5b9eux9a8c}
+
+\subsubsection{4.1 数据与协议}\label{41-ux6570ux636eux4e0eux534fux8bae}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+数据集 & 被试数（本次） & 通道→网格 & 采样率 & 任务 & 评估协议 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+PhysioNet eegmmidb & 109 & 64→19 & 160→200 Hz & MI 4 分类 & 跨被试 4
+折 \\
+Sleep-EDF (SC*, ST*) & 60（16 夜间 + 44 白天） & 2→19 & 100→200 Hz &
+睡眠 5 分类 & 跨被试 5 折 + 跨队列迁移 \\
+CHB-MIT & 12 → 全库 21 含发作被试 & 23 双极→19 & 256→200 Hz & 癫痫二分类
+& 留一被试 LOSO \\
+Siena Scalp EEG & 7（PN00/05/09/11/12/16/17） & 29→19 & 512→200 Hz &
+癫痫二分类 & 留一被试 LOSO + 跨数据集迁移 \\
+OpenNeuro ds004504 & 88（AD 36 / 对照 29 / FTD 23） & 19→19 & 500→200 Hz
+& 痴呆症 3 分类 & 跨被试 5 折 \\
+OpenNeuro ds002778 & 31（PD 15 / 对照 16） & 41→19 & 512→200 Hz &
+帕金森病 2 分类 & 跨被试 5 折 \\
+OpenNeuro ds003490 & 24（PD 11 / 对照 13） & 67→19 & 500→200 Hz &
+帕金森病 2 分类（跨数据集复现）+ 药物 ON/OFF 态 & 跨被试 5 折 +
+跨数据集迁移 + 被试内 \\
+OpenNeuro ds003478 & 122（SCID 干净子集 20：Current MDD 11 / 对照 9） &
+66→19 & 500→200 Hz & 抑郁症 SCID 二分类 + BDI-II 连续回归 & 跨被试 5
+折（分层分组）+ 连续回归 \\
+OpenNeuro ds004000 & 43（HC 24 / SZ 19） & 128→19 & 2048→200 Hz &
+精神分裂症二分类（最后通牒博弈任务态） & 跨被试 5 折（分组） \\
+OpenNeuro ds005114 & 90（mTBI 56 / 对照 34） & 64→19 & 500→200 Hz &
+轻度创伤性脑损伤 2 分类（DPX 任务态） & 跨被试 5 折（分组） \\
+OpenNeuro ds008875 & 234（PD 156 / 对照 78） & 标准 10-20→19 & 500→200
+Hz & 帕金森病 2 分类（第三独立 PD 大样本语料） & 跨被试 5 折（分组） \\
+PhysioNet UCDDB & 25（整夜 PSG，PSG AHI 2--91） & C3/C4→19 & 128→200 Hz
+& 睡眠呼吸暂停事件检测（30 s 窗二分类，事件 vs 无事件） & 跨被试 5
+折（分组） \\
+PhysioNet eegmat & 36（心算认知负荷，背景 vs 心算） & 19→19 & 500→200 Hz
+& 认知负荷二分类（4 s 窗，背景 vs 心算） & 跨被试 5 折（分组） \\
+\end{longtable}
+}
+
+\subsubsection{4.2 结果}\label{42-ux7ed3ux679c}
+
+先给出一张\textbf{跨任务总览表}（"我们的结果 vs 文献参照 +
+相对随机/多数类基线"），随后分任务展开。所有数字均来自本仓库逐一存档的逐折
+JSON；SOTA/文献列为\textbf{文献常见报告区间}（须注意不同论文的评估协议------被试内/被试间、窗长、是否微调------差异极大，故仅供量级参照，非严格同条件对照）：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+任务（数据集） & 主指标 & 本工作 & 文献/SOTA 参照 & 相对基线 & 结论 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MI 4 分类（eegmmidb, 109 被试） & 准确率 & \textbf{59.1\%} & 跨被试
+EEGNet 典型 40--50\% & 随机 25\% & 显著高于文献跨被试基线 +9--19 pt \\
+睡眠 5 分类（Sleep-EDF SC, 16 被试） & 准确率 & \textbf{84.4\%} &
+80--85\% & 随机 20\% & 达/略优 SOTA 区间 \\
+癫痫 2 分类（CHB-MIT, 12 被试 LHOSO） & AUC / 平衡准确率 & 0.749 /
+\textbf{0.694} & 患者内常报 0.85+（协议更松） & 随机 0.5 &
+严格跨被试下非平凡达标 \\
+癫痫 2 分类（CHB-MIT, 全库 21 含发作被试 LOSO） & AUC / 平衡准确率 &
+\textbf{0.739 / 0.669}（LR） & 患者内常报 0.85+ & 随机 0.5 & 规模 12→21
+后总体水平稳定 \\
+癫痫 2 分类（Siena, 7 被试 LOSO） & AUC & 0.735 & --- & 随机 0.5 & 与
+CHB-MIT 一致，可复现 \\
+痴呆 3 分类（ds004504, 88 被试） & 被试平衡准确率 &
+\textbf{0.590}（微调） & 跨被试 45--65\%；被试内 AD/对照 85--90\% &
+多数类 0.42 & 微调达跨被试区间上沿 \\
+帕金森 2 分类（ds002778, 31 被试） & 被试平衡准确率 & 0.647 / 0.627 &
+--- & 多数类 0.662 & \textbf{负结果：不超多数类} \\
+帕金森 2 分类（ds003490, 24 被试） & 被试平衡准确率 & 0.500 & --- &
+多数类 0.542 & \textbf{负结果：\ensuremath{\approx}随机，独立复现} \\
+帕金森 2 分类（ds008875, 234 被试） & 平衡准确率 & 0.594 / 0.566 & --- &
+多数类 0.659 & \textbf{负结果：大样本仍未超多数类} \\
+帕金森药物 ON/OFF（ds003490, 11 被试） & 被试内平衡准确率 &
+\textbf{0.824} & --- & 随机 0.5 & 被试内清晰可解码 \\
+抑郁 SCID 2 分类（ds003478, 20 被试） & 平衡准确率 & 0.532 / 0.443 & ---
+& 随机 0.5 & \textbf{负结果：两分类器均不可分} \\
+抑郁 BDI 连续回归（ds003478, 29 被试已处理） & Pearson r & −0.063 & ---
+& 0 & \textbf{负结果：无单调关系} \\
+精神分裂 2 分类（ds004000, 43 被试最后通牒博弈任务态） & plain /
+宏平衡准确率 & \textbf{0.623} / \textbf{0.609} & --- & 多数类 0.572 /
+随机 0.5 & \textbf{弱正向：双基线均超} \\
+脑外伤 mTBI 2 分类（ds005114, 90 被试 DPX 任务态） & 被试级平衡准确率 &
+0.535（MLP）/ 0.570（LR） & --- & 多数类 0.628 / 随机 0.5 &
+\textbf{负结果/弱：被试级不超多数类} \\
+睡眠呼吸暂停事件检测（UCDDB, 25 被试，30 s 窗 EEG） & 平衡准确率 / AUC &
+0.497 / 0.539（MLP）；0.522 / 0.539（LR） & --- & 随机 0.5 / 多数类
+0.706 & \textbf{负结果：仅 EEG 窗\ensuremath{\approx}随机} \\
+认知负荷二分类（eegmat, 36 被试，4 s 窗，背景 vs 心算） & 平衡准确率 /
+AUC & 0.572 / 0.680（MLP）；0.571 / 0.622（LR） & --- & 随机 0.5 /
+多数类 0.747 & \textbf{弱正向：AUC 超随机、准确率未超多数类} \\
+\end{longtable}
+}
+
+一句话概括：\textbf{标准范式（MI、睡眠）达标或超
+SOTA；稀有/个体特异任务（癫痫、痴呆）达跨被试区间但未及被试内报告；区分度不足或标签保真度差的任务（帕金森、抑郁、mTBI）如实报为负结果；精神分裂症任务态为弱正向（双基线均超但方差大）。}
+这一分化本身就是"一个基础模型服务多任务"当前能力边界的诚实刻画，而非挑选正面数字。
+
+\paragraph{（A）运动想象 4 分类（eegmmidb，109 被试，4
+折）}\label{aux8fd0ux52a8ux60f3ux8c61-4-ux5206ux7c7beegmmidb109-ux88abux8bd54-ux6298}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+方案 & 平均准确率 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+随机猜测 & 25\% & 下限 \\
+文献跨被试 EEGNet（典型） & 40--50\% & 常见论文数字 \\
+EEGNet 从零训练（我们对齐协议） & 58.7\% ± 0.9\% & 强数据工程基线 \\
+CBraMod 微调（无 EA） & 58.4\% ± 1.8\% & 基础微调 \\
+\textbf{CBraMod 微调 + EA（单任务）} & \textbf{59.1\% ± 1.9\%} &
+最佳单任务 \\
+异构多任务 TC-MT（MI+ME+Rest，朴素求和） & 53.6\% ± 2.3\% &
+\textbf{负结果：多任务损害主任务} \\
+异构多任务 TC-MT + EA & 55.9\% ± 2.7\% & EA 回收 +2.3
+pt，仍低于单任务 \\
+异构多任务 TC-MT + PCGrad & 54.9\% ± 2.1\% & 梯度手术仅回收 +1.3 pt \\
+异构多任务 TC-MT + PCGrad + EA & 57.1\% ± 2.3\% & 组合最优，仍差单任务 2
+pt \\
+\end{longtable}
+}
+
+在最严格跨人协议下，我们把 4 类 MI 解码推到
+\textbf{59.1\%}，比典型文献基线高 9--19 pt。但需诚实指出：预训练相对
+EEGNet 的领先约 1 pt，与"把训练被试从 20 扩到
+109"的增益同阶------\textbf{做大做干净数据的价值不亚于换更贵的预训练模型}。
+
+\textbf{共享骨干、多任务头的联合训练（"多任务输出"的直接检验）。}
+为直接验证"一个骨干同时输出多任务"，我们构建
+\textbf{任务条件（TC-MT）CBraMod}：在 patch embedding 之后、Transformer
+编码器之前为每个 patch
+加一个\textbf{零初始化}的可学习任务令牌（保证初始前向恰为预训练解，即"无后悔条件化"），并挂
+MI（4 类）/ME（4 类）/静息（EO/EC 2 类 +
+掩码重建）三组任务头，端到端联合训练共享骨干。在 109 被试 4 折协议上：
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{朴素多任务确实损害主任务}：MI+ME+Rest 联合训练把 MI 从 59.1\%
+  拖到 \textbf{53.6\%（−5.5 pt）}；
+\item
+  \textbf{任务令牌本身近乎惰性}（无令牌 53.8\% vs 有令牌
+  53.6\%），即损害来自\textbf{辅助目标/数据本身}，而非条件化机制；
+\item
+  \textbf{梯度冲突真实存在}（约 44\% 的优化步 MI/ME/Rest
+  梯度两两点积为负），但 \textbf{PCGrad 梯度手术仅回收 +1.3
+  pt（→54.9\%）}，说明冲突并非约束瓶颈；
+\item
+  \textbf{唯一稳定有效的是输入空间对齐 EA}（+2.3 pt），即便 PCGrad + EA
+  叠加也仅到 \textbf{57.1\%}，仍低于 MI-only+EA 的 59.1\%。
+\end{itemize}
+
+结论：\textbf{异构多任务联合训练在跨被试 EEG
+上"非免费午餐"，会主动伤害目标任务；廉价对齐（EA）胜过所有架构级创新}。这为"一个基础模型服务多任务输出"给出了诚实的边界：共享骨干可运行多任务，但在数据/目标异质时应优先单任务
++ 输入对齐，或用更精细的任务平衡策略（见 §5 局限与路线）。
+
+\paragraph{（B）睡眠分期 5 分类（Sleep-EDF，16 夜间 + 44 白天被试，5
+折，冻结探针）}\label{bux7761ux7720ux5206ux671f-5-ux5206ux7c7bsleep-edf16-ux591cux95f4--44-ux767dux5929ux88abux8bd55-ux6298ux51bbux7ed3ux63a2ux9488}
+
+用与夜间（SC）完全相同的 2 通道 Fpz-Cz/Pz-Oz
+网格与冻结探针协议，我们把评估从 16 个夜间录音被试扩到 \textbf{60
+个被试}（新增 Sleep-EDF Expanded 的 44 个白天小睡被试
+ST7011--ST7242），并在训练与测试被试图谱上区分配与跨分队列迁移：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+组合（训练 → 测试） & 被试数 & 平均准确率 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SC 仅（夜间，同队列内） & 16 → 16 & \textbf{84.4\% ± 3.7\%} \\
+ST 仅（白天，同队列内） & 44 → 44 & 76.2\% ± 0.9\% \\
+SC+ST 混合（60 被试） & 60 → 60 & 79.0\% ± 1.5\% \\
+SC → ST（跨队列） & 16 → 44 & 46.4\% \\
+ST → SC（跨队列） & 44 → 16 & 76.8\% \\
+\end{longtable}
+}
+
+关键发现（比"更大数字"更重要的协议洞察）：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{同队列内}：SC 夜间 0.844（重复验证
+  0.844±0.037，特征缓存可复现）、ST 白天 0.762±0.009。ST 白天记录的 N3
+  极少（多例 \textless50 窗、ST7222 为
+  0），故整体略低但逐折方差更小；混合 60 被试 0.790±0.015，估计更稳。
+\item
+  \textbf{跨队列迁移是}朴素地拿夜间模型直接判白天小睡（SC→ST）会崩到
+  \textbf{0.46}，N3 召回仅
+  0.27（白天深层睡眠罕见，夜间权重域偏移大）；反向 ST→SC 0.77
+  相对稳健（夜间模式覆盖白天波形）。方向不对等再次证明冻结探针的\textbf{域敏感}本质：同一导联网格、同一标签空间，仅记录时段/队列不同就足以打破迁移。
+\item
+  这与"预训练表征可迁移"的叙事互补：跨\textbf{范式}（MI→睡眠）成功，跨\textbf{队列内}稳定，但跨\textbf{队列/时段}（白天
+  vs 夜间）仍受域偏移限制------预训练不等于无条件域不变。
+\end{enumerate}
+
+睡眠 5 分类数字（SC 0.844）达到乃至略优于 SOTA
+区间（80--85\%），且零骨干微调即可达成。典型易错类为
+N1（占比少、边界模糊），Wake 与 N3 区分度最高。
+
+\paragraph{（C）癫痫检测二分类（CHB-MIT，12
+被试，LOSO，冻结探针）}\label{cux766bux75ebux68c0ux6d4bux4e8cux5206ux7c7bchb-mit12-ux88abux8bd5losoux51bbux7ed3ux63a2ux9488}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+探针 & 被试数 & AUC & 平衡准确率 & 敏感度 & 特异度 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MLP & 6（校正基线） & 0.777 & 0.660 & 0.404 & 0.916 \\
+类别平衡 LR & 6（校正基线） & \textbf{0.798} & 0.647 & 0.353 & 0.941 \\
+MLP & 12（扩充） & 0.734 & 0.649 & 0.401 & 0.896 \\
+类别平衡 LR & 12（扩充） & 0.749 & \textbf{0.694} & \textbf{0.602} &
+0.787 \\
+MLP & \textbf{21（全库含发作被试）} & 0.719 & 0.644 & 0.393 & 0.894 \\
+类别平衡 LR & \textbf{21（全库含发作被试）} & \textbf{0.739} &
+\textbf{0.669} & 0.613 & 0.725 \\
+EEGNetv4 从零训练（同协议基线） & 21（每被试\ensuremath{\leq}300 窗） & 0.720 & 0.729 &
+0.588 & 0.870 \\
+\end{longtable}
+}
+
+我们先将 6
+被试基线（chb01/02/03/04/05/24）在修正后的统一解析器上重跑得到校正基线，再把被试扩到
+12（新增 chb08/12/13/15/16/20，正样本
+307→1633）。要点：\textbf{扩样本带来稳定的召回增益}------平衡准确率
+0.647→0.694（+0.05）、敏感度 0.353→0.602（+0.25），同时平均 AUC
+0.798→0.749 回落。回落因新被试导联配置异质（如 chb15 混用 31/38
+通道文件、chb20 含非标准占位通道），个别折接近随机（chb20 AUC
+0.451、chb15
+0.531），这是\textbf{更广跨被试分布的真实代价}，不是协议退步。逐试折 AUC
+波动仍大（0.45--0.96），癫痫特征跨被试迁移高度异质。这仍是\textbf{诚实、偏弱但非平凡}的结果（AUC\ensuremath{\approx}0.75、平衡准确率
+0.69 显著高于随机），我们不对其粉饰。成因分析：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{正样本稀少仍存在}：4 s 窗下多数被试正样本占比 \textless2\%（如
+  chb01 为 26/4026、chb16 为 23/7623），LOSO
+  时测试被试的发作形态与训练被试不同，稀有正类难以泛化；扩到 12
+  被试显著增加正样本（1633），敏感度随之中幅提升。
+\item
+  \textbf{发作形态个体差异大 +
+  导联异构}：癫痫放电的时空模式高度被试特异，冻结特征（在通用语料预训练）未必捕获个体特异发作签名；且
+  CHB-MIT 后期记录（chb06--23）导联数/占位通道不齐，映射到 19
+  导网格时引入额外噪声，导致逐试折 AUC 高度波动。
+\item
+  \textbf{冻结探针的固有边界}：无骨干适配时，探针只能利用通用表征；癫痫这类与预训练分布差异大的任务需要\textbf{有监督微调}骨干，而非冻结探针。
+\end{enumerate}
+
+同协议对照：在完全相同的 21 被试 LOSO 划分上从零训练
+EEGNetv4（每被试至多 300 窗以控制内存），得到 AUC 0.720、平衡准确率
+\textbf{0.729}、敏感度 0.588、特异度 0.870。其平衡准确率高于冻结 LR
+探针（0.669），但 AUC 略低（0.720 vs
+0.739）------即\textbf{从零小模型在类别平衡指标上不逊于冻结大模型探针，但二者的
+AUC
+处于同一区间（0.72--0.74）}。这与运动想象、认知负荷两任务的对照结论一致：当目标任务与预训练分布差异大且样本稀少时，冻结通用表征并不自动优于任务专用小模型，"基础模型"的优势需要在微调而非冻结下才可能兑现。
+
+这三点直接给出后续方向：对稀有/高个体差异的疾病诊断，应采用\textbf{有监督微调}（而非仅冻结探针）、\textbf{重采样/代价敏感学习}处理不平衡，并考虑\textbf{患者内校准}。
+
+\paragraph{（D）癫痫跨数据集验证（CHB-MIT \ensuremath{\leftrightarrow} Siena，19 被试，LOSO +
+跨数据集迁移）}\label{dux766bux75ebux8de8ux6570ux636eux96c6ux9a8cux8bc1chb-mit--siena19-ux88abux8bd5loso--ux8de8ux6570ux636eux96c6ux8fc1ux79fb}
+
+为检验癫痫特征是否只在单个医院协议下成立，我们接入第二个、相互独立的局灶癫痫语料：\textbf{Siena
+Scalp EEG}（意大利锡耶纳大学医院，PhysioNet 公开，29 通道 512 Hz
+长程记录）。取 7 个含发作被试（PN00/05/09/11/12/16/17，20
+条标注发作、323 个 4 s 正窗），用与 CHB-MIT 完全相同的 19 导网格、4
+s/800 样本窗口与冻结探针协议：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+训练 → 测试 & 被试 & AUC & 平衡准确率 & 敏感度 & 特异度 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Siena 内 LOSO（7 被试） & 7 → 7 & \textbf{0.735} & 0.647 & 0.402 &
+0.893 \\
+CHB+Siena 混合 LOSO（19 被试，\textbf{冻结探针}） & 19 → 19 & 0.721 &
+0.662 & 0.644 & 0.680 \\
+CHB+Siena 混合 LOSO（19 被试，\textbf{微调骨干}） & 19 → 19 & 0.692 &
+0.622 & 0.359 & 0.885 \\
+CHB → Siena（跨数据集） & 12 → 7 & 0.596 & 0.575 & 0.799 & 0.351 \\
+Siena → CHB（跨数据集） & 7 → 12 & 0.575 & 0.556 & 0.561 & 0.551 \\
+\end{longtable}
+}
+
+关键发现：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{同数据集内交叉验证成立}：Siena 7 被试 LOSO AUC 0.735 与
+  CHB-MIT 12 被试 0.749 高度一致（同为"医院内、冻结特征"水平），说明
+  0.73--0.75
+  是冻结探针在该任务上的可重复水平，而不是某个数据集的偶然。19 被试混合
+  LOSO 总体 0.721/0.662 仍在同一区间（数学期望约
+  0.74，样本与域拼接带来的小幅回落见第 3 点）。
+\item
+  \textbf{跨数据集迁移落入 0.55--0.60 区间}：CHB→Siena 0.596、Siena→CHB
+  0.575，显著高于随机但远低于数据集内。方向近似对称（CHB→Siena 敏感度
+  0.799 但特异度仅
+  0.351，阈值按训练集平衡准确率标定后整体偏激进）。这与睡眠任务 SC\ensuremath{\leftrightarrow}ST
+  的跨队列边界（0.46--0.77）同构：\textbf{冻结探针的域敏感是系统性的}------导联配置（双极
+  23 导 vs 头皮 29 导）、采样率（256 vs 512 Hz）、记录时长（分钟级 vs
+  小时级）与医院协议的差异，足以抵消共享的癫痫语义。
+\item
+  \textbf{混合训练未带来跨域增益}：19 被试混合 LOSO 中 CHB 折平均 AUC
+  0.755（与单语料 0.749 持平），而 Siena 折从 0.735 微降至
+  0.661------Siena 被试（7 个）在 19
+  被试混合训练中发声权更低，且跨域样本混入没有产生可测的正迁移。域偏移不是靠加数据就能抹平的，需要骨干适配或域对齐。
+\item
+  \textbf{有监督微调骨干不优于冻结探针（关键对照）}：在完全相同的 19
+  被试 LOSO 协议下对 CBraMod 骨干做 20 轮微调（逐折训练 19 次），总体
+  \textbf{AUC 0.692 / 平衡准确率
+  0.622}，反而\textbf{略低于}冻结探针（0.721 / 0.662，ΔAUC −0.029、Δ平衡
+  −0.040）。微调并未"拯救"稀有任务，而是把决策点推向高特异（0.885）、低敏感（0.359）------即更保守地只在特征明确时报警，平衡准确率因敏感度塌陷而下降。逐被试看，微调仅在
+  PN00/PN11/PN12/PN17 等少数被试上显著优于探针（如 PN12 AUC
+  0.585→0.859），但在 chb02/chb04/chb24
+  等"探针本就很强"的被试上明显倒退（如 chb04
+  0.984→0.814）。这与帕金森任务呈现同一规律：\textbf{当任务受稀有正样本、强跨被试异质与域偏移主导时，微调骨干的收益被过拟合与分布漂移吃掉，未必优于廉价的冻结探针}------微调增益取决于任务内在可分性，而非方案本身。
+\end{enumerate}
+
+结论：两套独立癫痫语料交叉验证了"冻结探针
+AUC\ensuremath{\approx}0.73--0.75（数据集内）"与"跨数据集 0.55--0.60"的完整图景；19
+被试微调对照进一步表明"微调骨干"并非稀有任务的万能解（0.692 \ensuremath{\leq}
+0.721）。跨数据集泛化是癫痫任务的下一目标，更需要的是\textbf{域对齐/类不平衡处理}而非单纯的骨干适配。
+
+\paragraph{（E）痴呆症 3 分类（ds004504，88 被试，5 折，冻结探针 +
+微调）}\label{eux75f4ux5446ux75c7-3-ux5206ux7c7bds00450488-ux88abux8bd55-ux6298ux51bbux7ed3ux63a2ux9488--ux5faeux8c03}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+方案 & 被试平衡准确率 & 对照召回 & AD 召回 & FTD 召回 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+随机猜测 & 0.33 & --- & --- & --- & 3 类下限 \\
+多数类基线（窗口级） & 0.42 & --- & --- & --- & 类别不平衡下 plain
+accuracy 失真 \\
+冻结特征 + MLP（窗口级） & 0.424 & 0.42 & 0.60 & 0.09 & 每窗独立投票 \\
+冻结特征 + 平衡 LR（被试平均） & 0.481 ± 0.068 & 0.69 & 0.59 & 0.17 &
+被试平均特征，诚实协议 \\
+冻结特征 + 平衡 LR（窗口多数投票） & 0.473 ± 0.066 & 0.69 & 0.64 & 0.09
+& 窗级预测被试内多数投票 \\
+\textbf{CBraMod 微调 + 平衡损失（5 折）} & \textbf{0.590 ± 0.070} &
+0.587 & \textbf{0.753} & \textbf{0.430} & 骨干适配；FTD 召回翻倍；AD
+识别最强 \\
+\end{longtable}
+}
+
+ds004504 是现实临床数据集：88 名被试（阿尔茨海默病 36、正常对照
+29、额颞叶痴呆 23）闭眼静息脑电，每名被试仅 1 次数分钟记录。病理学上 FTD
+表现出前额叶萎缩与相对保留的后部节律，与对照组及 AD 的脑电区分度历来低于
+AD 对对照（文献中被试内/手工特征报告 AD vs 对照约 85--90\%，加入 FTD
+三分类后普遍跌破 60\%）。我们的关键对照：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{评估协议决定结论}：窗口级 plain accuracy 受 36/29/23
+  类别不平衡与不同被试窗数差异双重扭曲（多数类基线即
+  0.42）；改为\textbf{被试平均特征 + 宏（macro）平衡准确率}后窗口级
+  0.424→被试级 0.481（窗口多数投票协议为
+  0.473），提升来自协议修正而非模型本身。我们如实保留两种被试级协议的可复现数字。
+\item
+  \textbf{有监督微调骨干 \textgreater{} 冻结探针}：冻结特征探针最高仅
+  0.481（被试平均特征，窗口多数投票
+  0.473），均远低于随机以上的多数类期望；而微调 CBraMod 骨干 +
+  类平衡损失把 5 折被试平衡准确率推到 \textbf{0.590 ± 0.070（区间
+  0.536--0.697）}，\textbf{代价最小的显著增益在 FTD 类}（召回
+  0.17→0.430），同时 AD
+  类识别最强（0.753），说明骨干自适应的确学到了各型痴呆特有的病理电生理签名，而不只是靠类重加权。
+\item
+  \textbf{仍低于文献中被试内报告}：三分类跨被试屏幕并不易；0.59
+  的被试平衡准确率显著高于随机与冻结探针，且优于多数类基线（+0.17），但属"非平凡未达标"。这与既往文献（AD/FTD
+  三分类跨被试 45--65\%
+  区间）一致，我们在下一节把这一对比与成因写清楚。逐折方差（±0.07）提示被试数（2
+  折各不足 20 个训练被试）仍是主要限制。
+\end{enumerate}
+
+\paragraph{（F）帕金森病 2 分类（ds002778，31 被试，5 折，冻结探针 +
+微调）}\label{fux5e15ux91d1ux68eeux75c5-2-ux5206ux7c7bds00277831-ux88abux8bd55-ux6298ux51bbux7ed3ux63a2ux9488--ux5faeux8c03}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案 & 平衡准确率 & 对照召回 & 帕金森召回 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+多数类基线（窗口/被试） & 0.662 & --- & --- & 类别不平衡 96 对照 / 188
+患者 \\
+冻结特征 + MLP（被试级 5 折） & 0.647 ± 0.112 & 0.49 & 0.81 &
+高估帕金森阳性一侧 \\
+\textbf{CBraMod 微调 + 平衡损失（5 折）} & \textbf{0.627 ± 0.116} & 0.45
+& 0.80 & 与探针持平，\ensuremath{\leq} 多数类基线 \\
+\end{longtable}
+}
+
+为检验疾病诊断覆盖面是否可扩展，我们接入第二个神经退行性疾病数据集：\textbf{OpenNeuro
+ds002778}（加州大学圣地亚哥，31 名被试：帕金森病 15 / 正常对照 16，41
+通道 512 Hz 闭眼静息态，CC0，共 546 MB 原始 BDF）。按与痴呆症完全相同的
+19 导网格、30 s/6000 样本窗口、分组（被试级）5
+折、被试级指标的协议实测：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{冻结特征 = 随机水平}：MLP 探针被试平衡准确率 \textbf{0.647 ±
+  0.112}，仅与多数类基线 0.662 持平（PD 居多
+  188/284）。较低的对照召回（0.49）与较高的帕金森召回（0.81）说明探针基本依赖类别先验，未学到可跨被试泛化的
+  PD 电生理特征。
+\item
+  \textbf{微调不提升（与痴呆对照）}：同样的骨干微调 + 平衡损失把 5
+  折平衡准确率做到 \textbf{0.627 ±
+  0.116}，与冻结探针持平、不超过多数类基线。这与痴呆症（0.481→0.590）形成对照------\textbf{同一协议并非在所有数据上都能兑现微调增益}。
+\item
+  \textbf{成因}：ds002778 的 PD/对照均为早期轻中度患者，静息态 30 s 窗的
+  PD 特征与年龄匹配对照的重叠度极高（文献中 PD 静息态 EEG
+  与对照差异集中在低幅频段功率/慢振荡，跨被试个体差异大）；31
+  名被试、每名仅 1 次数分钟记录的数据量比痴呆症（88
+  人）更小，且对照/患者比例接近而非利于纯先验。这给出一个诚实的边界：\textbf{不是任何疾病任务都满足"基础模型微调即可超过先验"------稀有、个体差异大、信噪比低的任务需要更多被试与更精细的标记（如运动分期/药物状态）}。
+\item
+  \textbf{跨数据集复现：第二独立 PD 语料同样接近随机}。为排除"仅
+  ds002778
+  单语料恰好不可分"的可能，我们接入第二个独立、CC0、结构与采集完全不同的
+  PD 静息态语料 \textbf{OpenNeuro ds003490}（Cavanagh/新墨西哥大学，50
+  名被试 25 PD/25 对照，EEGLAB .set 67 通道 500 Hz）。取 24 名被试（11
+  PD/13 对照，s31 rest，约 10 分钟，478 个 30 s 窗）按同一冻结协议实测：
+\end{enumerate}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+语料（被试数） & 冻结探针平衡准确率 & 多数类基线 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ds002778（31：PD 15/对照 16） & 0.647 ± 0.112 & 0.662 \\
+ds003490（24：PD 11/对照 13） & 0.500 ± 0.054 & 0.542 \\
+\end{longtable}
+}
+
+ds003490 的被试级 5 折平衡准确率 \textbf{0.500 ± 0.054}
+恰为随机水平，独立确认了 PD/对照静息态 EEG
+在冻结特征上跨被试不可分。更进一步做\textbf{跨数据集迁移}：用 ds002778
+全部特征训练 MLP 后直接评测 ds003490，平衡准确率
+\textbf{0.445}（低于随机）；反向（ds003490 →
+ds002778）\textbf{0.528}------两条迁移方向均不高于数据集内结果，说明两语料间不仅无可迁移的
+PD 判别结构，还存在与"PD
+标签"相关的域混淆（两次迁移均偏向把多数类/易混侧判为帕金森）。\textbf{结论：冻结特征上的
+PD-vs-对照近随机负结果，在两个独立语料上稳定复现------这是该任务在当前数据规模下的真实可分性边界，而非某单一数据集的偶然。}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{4}
+\tightlist
+\item
+  \textbf{药物 ON/OFF
+  态：被试内的"细粒度临床状态"可区分，跨被试不泛化}。PD
+  机理上，运动症状的严重程度与多巴胺能药物状态直接相关（UPDRS 差可超 30
+  分），这引入一个比疾病诊断更细、且电生理上可能有真实分量的任务：同一
+  PD 病人服药（ON）与停药（OFF）会话的静息态 EEG 能否区分？ds003490 的
+  PD
+  被试恰有两个会话（ses-01/ON、ses-02/OFF），每个病人自身即一对正反例，我们取
+  11 名含双侧会话的 PD 被试、按同一冻结特征做两个协议：
+\end{enumerate}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+协议 & 平衡准确率 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{被试内 5 折（每人 ON/OFF 窗口）} & \textbf{0.824 ± 0.091} & 11
+人全部 \textgreater{} 0.65，8 人 \textgreater{}
+0.78------药物态信号清晰 \\
+跨被试 LOSO（11 人留一） & 0.493 ± 0.136 &
+恰为随机------药物态特征\textbf{不跨被试泛化} \\
+\end{longtable}
+}
+
+被试内 0.824 与跨被试 0.493
+的对立是一个有信息量的新结果：\textbf{CBraMod
+冻结特征确实承载了与药物状态相关的电生理变化（每个病人自己的 ON/OFF
+可分辨），但这种变化以病人特异的形态存在，跨病人被个体差异淹没}------这与临床上"左旋多巴引起的
+EEG 变化幅度个体差异极大"的观察一致。它也解释了
+PD-vs-对照为什么近随机：若连同一病人自身都只能捕获个体特异的分量，那么跨病人的疾病标签自然更难。这把帕金森任务的叙事从"负结果"精确化为一对可解释的正/负对照：\textbf{细粒度、被试内的临床状态可解码；粗粒度、跨被试的疾病标签在静息态
+30 s 窗上不可解码。}
+
+\paragraph{（G）抑郁症：SCID 二分类 + BDI 连续回归（ds003478，20/122
+被试，5
+折，冻结探针）}\label{gux6291ux90c1ux75c7scid-ux4e8cux5206ux7c7b--bdi-ux8fdeux7eedux56deux5f52ds00347820122-ux88abux8bd55-ux6298ux51bbux7ed3ux63a2ux9488}
+
+为进一步拓宽疾病覆盖面，我们接入第五类疾病语料 \textbf{OpenNeuro
+ds003478}（Leenings 等，2021；亚利桑那大学，122
+名被试静息态脑电、抑郁筛查）：EEGLAB .set/.fdt 66 通道 500 Hz、约 7.5
+分钟睁眼静息记录，伴完整临床量表（BDI-II、STAI、HamD、SCID
+访谈诊断）。这一语料给出两种不同性质的输出任务：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{SCID 临床诊断二分类（二元标签）}：取 SCID 访谈明确的
+  \textbf{11 名当前重性抑郁（Current MDD）} 与 \textbf{9
+  名从未达到抑郁标准者（never-depressed）} 组成干净的 20
+  名被试子集，按与痴呆/帕金森完全相同的分组（被试级）5 折协议实测。
+\item
+  \textbf{BDI-II 严重度连续回归（维度标签）}：121/122 名被试均有 BDI-II
+  评分（0--30，本研究样本
+  0--30），把诊断问题重构为\textbf{症状严重度的无阈值回归}------这是前述所有任务都不具备的第三种输出类型（连续维度而非离散类别）。
+\end{enumerate}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+方案（协议：分组 5 折、被试级） & 平衡准确率 / 相关系数 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+多数类基线（类别 1 占 0.56） & 0.558 & 窗口级类别不平衡下 plain accuracy
+失真 \\
+随机猜测（二分类） & 0.500 & 下限 \\
+冻结特征 + MLP（分层分组 5 折） & 0.532 ± 0.147 & 恰为随机水平；逐折
+0.34--0.77 方差极大 \\
+冻结特征 + 平衡 LR（同一分组） & 0.443 ± 0.098 &
+低于随机，两个分类器均不可分 \\
+BDI-II 连续回归（Ridge，pearson r） & −0.063 ± 0.072 &
+样本内特征与自评严重度无单调关系 \\
+\end{longtable}
+}
+
+\textbf{负结果与成因。} SCID 二分类在两种分类器（MLP 0.532、LR
+0.443）上都不可分------这并不意外，且成因比帕金森案例更有信息量：\textbf{ds003478
+的"对照组"并非健康人，而是为高分亲自评（BDI 19--29，多数已超 20
+分中重度阈值）却未达 SCID 访谈诊断标准的亚临床个体}，与当前 MDD 组（BDI
+14--30）自评严重度几乎完全重叠。因此该任务实测的是"亚临床高自评 vs
+临床诊断"的判别，信号边界本就被研究设计抹平；20 名被试、每名 15--19 个
+30 s 窗的样本量也远不足以捕捉 MDD 静息态 EEG 的微弱跨被试差异（文献中
+MDD 静息态特征效应量小、个体差异大）。连续 BDI 回归在已处理的 29
+名被试上与随机无差（r\ensuremath{\approx}−0.06），与类别结果相互印证------\textbf{在该语料的采样与标记结构下，冻结
+CBraMod
+特征提取不到可跨被试泛化的抑郁严重度结构}。这一负结果与帕金森案例共同标明：仅"有
+EEG + 有标签"不足以定义可分任务，标记的临床有效性（诊断访谈 vs
+自评）与受试招募结构决定任务保真度。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\paragraph{（H）精神分裂症二分类（ds004000，43 被试，5
+折，最后通牒博弈任务态，冻结探针）}\label{hux7cbeux795eux5206ux88c2ux75c7ux4e8cux5206ux7c7bds00400043-ux88abux8bd55-ux6298ux6700ux540eux901aux7252ux535aux5f08ux4efbux52a1ux6001ux51bbux7ed3ux63a2ux9488}
+
+为进一步扩充疾病覆盖面，我们接入 \textbf{OpenNeuro ds004000}（Padée
+等，Fribourg 最后通牒博弈精神分裂症研究，CC0）：43 名被试（健康对照 24 /
+精神分裂症 19），Biosemi 128 通道 2048 Hz
+连续记录，被试以"提议者"角色玩最后通牒博弈（每轮 6 s：注视点 → 提议 →
+happy/sad face 反馈，随后 2 s 静息），proposer/responder 双 run。经统一
+128→19 最近电极网格、2048→200 Hz 重采样、30 s 窗 z-score 后实测：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+方案（协议：分组 5 折、被试级） & plain accuracy / 宏平衡准确率 &
+说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+随机猜测 & 0.500 & 二分类下限 \\
+多数类基线（HC 占 24/43） & 0.572 & 类别不平衡下限 \\
+冻结特征 + MLP（分组 5 折） & \textbf{0.623 ± 0.062} / \textbf{0.609 ±
+0.069} & 双基线均超；逐折 bal 0.50--0.69 方差大 \\
+\end{longtable}
+}
+
+\textbf{弱正向但非平凡。} 宏平衡准确率 0.609 显著高于随机（+10.9
+pt），plain accuracy 0.623 也超过多数类基线（+5.1
+pt）------与痴呆症（0.59，微调后）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成三向对照。成因：精神分裂症任务态
+EEG（提议决策 + 反馈处理的 ERP
+群体级差异）存在可跨被试泛化的微弱群体级结构，43
+被试的样本量也大于帕金森/抑郁样本；但逐折方差（±0.069）与个别折接近随机（fold3
+bal 0.503）提示群体级结构微弱、被试间异质性大------这是"任务态 ERP
+群体差异可解码但被试异质"的诚实刻画。与痴呆症的对照进一步标明：\textbf{"区分度不足"并非所有疾病任务的共性，而是疾病与范式特异性状}------任务态
+ERP 范式（决策 + 反馈）比单纯静息态更能承载群体级判别结构。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\paragraph{（I）轻度创伤性脑损伤 mTBI 二分类（ds005114，90 被试，5
+折，DPX
+任务态，冻结探针）}\label{iux8f7bux5ea6ux521bux4f24ux6027ux8111ux635fux4f24-mtbi-ux4e8cux5206ux7c7bds00511490-ux88abux8bd55-ux6298dpx-ux4efbux52a1ux6001ux51bbux7ed3ux63a2ux9488}
+
+为把"多疾病诊断"延伸到急性/亚急性神经损伤，我们接入 \textbf{OpenNeuro
+ds005114}（亚急性轻度创伤性脑损伤 mTBI vs 对照，DPX
+快速决策任务态，CC0）：90 名被试（mTBI 56 / 对照 34），统一 64→19
+网格、500→200 Hz、30 s 窗 z-score（每被试 50--90 窗，DPX ses-01
+全程）。该语料用于考察"任务态 +
+急性损伤"这一与前述慢性/静息态任务不同的范式能否被冻结特征捕获：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+方案（协议：分组 5 折） & 窗口级 acc / bal\_acc & 被试级 acc / bal\_acc
+& 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+随机猜测 & 0.500 & 0.500 & 二分类下限 \\
+多数类基线（TBI 占 56/90） & 0.628 & 0.628 & 类别不平衡下限 \\
+冻结特征 + MLP & 0.604 ± 0.097 / 0.576 ± 0.093 & 0.589 ± 0.120 /
+\textbf{0.535 ± 0.086} & 均不超多数类 \\
+冻结特征 + 平衡 LR & 0.567 / 0.551 & 0.589 / 0.570 & 均不超多数类 \\
+\end{longtable}
+}
+
+\textbf{负结果，且被试级比窗口级更弱。} 窗口级 MLP 平衡准确率
+0.576、被试级 0.535，均低于随机以上的多数类基线
+0.628；逐折波动极大（窗口 bal 0.48--0.72，fold0 对照召回仅
+0.25）。这与帕金森、抑郁一致------\textbf{亚急性 mTBI 的静息/任务态 30 s
+窗在冻结 CBraMod 特征上不呈可跨被试泛化的群体级信号}。成因：（1）mTBI
+属异质性混合损伤（不同撞击机制、部位、恢复阶段），群体级电生理签名被极大个体差异稀释；（2）冻结特征来自通用语料预训练，与轻微损伤的细微频谱改变不匹配；（3）56/34
+的类别不平衡使多数类先验主导。这进一步界定：\textbf{任务态范式并非普遍优于静息态（对比精神分裂症任务态弱正向），群体级可分性取决于损伤/疾病的神经签名是否在
+30 s
+尺度上稳定且跨个体一致}。后续方向同帕金森------更精细的时间定位（ERP
+成分级窗）、个体级自适应或更多被试。
+
+\paragraph{（J）帕金森病大样本复现（ds008875，234 被试，5
+折，冻结探针）}\label{jux5e15ux91d1ux68eeux75c5ux5927ux6837ux672cux590dux73b0ds008875234-ux88abux8bd55-ux6298ux51bbux7ed3ux63a2ux9488}
+
+前文帕金森病结论建立在两个分别 31、24
+被试的中小语料上；为排除"样本量不足导致近随机"的可能，我们接入第三个、规模大得多的独立
+PD 语料 \textbf{OpenNeuro ds008875}（156 PD / 78 对照，共 234
+名被试，标准 10-20 闭眼静息态，CC0）。按同一 19 导网格、30 s 窗、分组 5
+折协议实测（每被试约 10 窗、共 1598 窗）：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：分组 5 折，窗口级） & acc & 平衡准确率 & 多数类基线 &
+说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + MLP & 0.656 ± 0.042 & 0.594 ± 0.046 & 0.659 & plain
+与平衡均不超多数类 \\
+冻结特征 + 平衡 LR & 0.597 ± 0.049 & 0.566 ± 0.053 & 0.659 & plain
+与平衡均不超多数类 \\
+\end{longtable}
+}
+
+\textbf{三方独立语料一致复现负结果。} 把 PD/对照被试从 31、24 扩到
+\textbf{234}，冻结探针平衡准确率仍仅 0.594（MLP）/
+0.566（LR），均低于多数类基线 0.659------这与
+ds002778（0.647）、ds003490（0.500）三点构成"三个采集协议完全不同的独立语料、跨
+289
+名被试"的一致负结果。它有力地排除了"小样本偶然不可分"或"单语料采集伪影"的解释：\textbf{早期
+PD 静息态 30 s 窗与年龄匹配对照在 CBraMod
+冻结特征上确实缺乏稳定的跨被试判别结构}，这是该任务在当前范式下的真实可分性天花板，而非数据量不足。这与药物
+ON/OFF 的"被试内 0.824 / 跨被试 0.493"对照共同刻画了帕金森 EEG
+的可分性结构：\textbf{细粒度被试内状态可解码，粗粒度跨被试疾病标签不可解码}。
+
+\paragraph{（K）睡眠呼吸暂停事件检测（UCDDB，25 被试，30 s 窗
+EEG，冻结探针）}\label{kux7761ux7720ux547cux5438ux6682ux505cux4e8bux4ef6ux68c0ux6d4bucddb25-ux88abux8bd530-s-ux7a97-eegux51bbux7ed3ux63a2ux9488}
+
+为把"多疾病诊断"延伸到睡眠呼吸障碍，我们接入 \textbf{PhysioNet
+UCDDB}（UCD Sleep Apnea Database，25 例整夜 PSG，CC-BY）：EEG 取
+C3A2/C4A1 两导参考脑电、广播到 19 导网格、128→200 Hz、30 s 非重叠窗
+z-score；标签来自官方逐事件呼吸事件表（\texttt{\_respevt.txt}，阻塞/中枢/混合型低通气与呼吸暂停），凡
+30 s 窗与任一事件时间重叠即标为 \texttt{event}，否则
+\texttt{no\_event}（共 13,837 窗，正类 4,070，占 29\%；被试临床 PSG AHI
+跨 2--91）。分组 5 折评估：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+方案（协议：分组 5 折，窗口级） & acc & 平衡准确率 & AUC & 多数类基线 &
+说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + MLP & 0.681 ± 0.054 & 0.497 ± 0.010 & 0.539 ± 0.041 & 0.706 &
+塌缩到多数类，事件召回\ensuremath{\approx}3\% \\
+冻结特征 + 平衡 LR & 0.552 ± 0.039 & 0.522 ± 0.028 & 0.539 ± 0.040 &
+0.706 & 平衡后召回升至 0.32--0.69，仍\ensuremath{\approx}随机 \\
+\end{longtable}
+}
+
+\textbf{负结果：仅凭 30 s 头皮 EEG 窗，冻结特征对呼吸暂停事件\ensuremath{\approx}随机。}
+平衡 LR 虽把事件召回从 MLP 的\ensuremath{\approx}0.03 提到 0.32--0.69，但平衡准确率仅
+0.522、AUC 0.539，均贴近随机
+0.5。成因清晰：（1）呼吸暂停的\textbf{主诊断信号在气流/胸腹带/血氧}，头皮
+EEG 仅承载继发的微觉醒/慢波改变，30 s
+窗平均后信噪比极低；（2）事件边界与 30 s
+窗非对齐，粗窗稀释了短暂觉醒标志；（3）个体间
+AHI/解剖差异极大。这与睡眠\textbf{分期}任务（EEG 直接承载、84.4\%
+达标）形成鲜明对照：\textbf{同一 UCDDB/PSG
+范式下，分期可分而事件检测不可分------可分性取决于诊断信号是否直接落在该模态的
+30 s
+统计上}。这再次印证本文分化的能力边界：一个基础模型能"多输入多任务"，但每个任务的可分性由神经/生理签名的模态对位与时间尺度决定。
+
+\paragraph{（L）认知负荷二分类（eegmat，36 被试，4 s
+窗，冻结探针）}\label{lux8ba4ux77e5ux8d1fux8377ux4e8cux5206ux7c7beegmat36-ux88abux8bd54-s-ux7a97ux51bbux7ed3ux63a2ux9488}
+
+为拓展到\textbf{认知状态}（而非疾病）解码，我们接入 \textbf{PhysioNet
+eegmat}（EEG During Mental Arithmetic Tasks，36 名健康被试，500
+Hz，CC-BY）：每位被试含背景静息段与连续心算段两段记录；19 导标准 10-20
+广播到 19 导网格、500→200 Hz、4 s 非重叠窗
+z-score；标签直接来自两段记录（背景 = \texttt{background}，心算 =
+\texttt{arithmetic}；共 2,134 窗，正类 540，占 25\%）。分组 5
+折（按被试）：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+探针 & 准确率 & 平衡准确率 & AUC & 多数类 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MLP & 0.719 & 0.572 & \textbf{0.680} & 0.747 \\
+LR（平衡） & 0.628 & 0.571 & 0.622 & 0.747 \\
+EEGNetv4 从零训练（同协议） & 0.714 & \textbf{0.637} & \textbf{0.732} &
+0.747 \\
+\end{longtable}
+}
+
+\textbf{弱正向：AUC
+稳定超随机，但准确率未超平凡多数类；从零训练在此任务上反超冻结探针。}
+两种探针 AUC 为 0.68/0.62、平衡准确率\ensuremath{\approx}0.571，均高于随机
+0.5；但因类别不平衡（背景:心算 \ensuremath{\approx} 3:1），plain
+准确率（0.719/0.628）仍低于"全猜背景"的
+0.747。\textbf{须诚实指出：同协议从零训练的 EEGNetv4（约 2k 参数，5
+折分组）在此任务上达到平衡准确率 0.637、AUC 0.732，反而优于冻结 CBraMod
+探针（0.572/0.680）}------即认知负荷这类"任务态即时调制"信号，端到端可微调的小模型比"冻结大骨干
++ 线性/MLP 头"更契合。这与 MI 任务上"预训练领先约 1
+pt"的结论互补，共同界定基础模型的适用边界：\textbf{预训练优势体现在跨被试稳定性要求高、样本较充分的范式（MI、睡眠），而非所有认知状态解码}。心算的相对重负荷主要体现为额区
+theta 增强与 alpha
+去同步，属\textbf{任务态诱发的即时调制}而非稳定群体差异，故 4 s
+窗冻结特征只捕捉到中等可分性。这与睡眠分期（强、稳定可分）形成梯度对照：\textbf{同一骨干在认知状态解码上给出"方向正确、强度不足"的中等信号}------再次说明可分性由神经签名的强度与跨个体一致性决定，而非骨干能力。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{5. 讨论}\label{5-ux8ba8ux8bba}
+
+\textbf{统一的正面证据。}
+同一骨干在十四类异构输入、十四种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
+SOTA。一套预处理流水线 + 冻结探针足以支撑多数据集多任务的快速评估。
+
+\textbf{分化的边界。}
+任务越稀有、越不平衡、越具个体特异性（癫痫、痴呆症、帕金森病、抑郁症），冻结探针的跨被试泛化越受限。这不是方法的失败，而是\textbf{冻结探针协议适用范围的边界}。有监督微调并非万能：痴呆症上微调把最难类别
+FTD
+的召回翻倍（0.481→0.590），但在帕金森病上同一协议既不高于冻结探针也不超过多数类基线（0.647
+vs 0.627 vs 0.662），在 19 被试癫痫 LOSO
+上微调骨干同样略逊于冻结探针（AUC 0.692 vs 0.721、平衡 0.622 vs
+0.662，且以特异度换敏感度）------微调增益取决于任务内在的可分性，不随方案保证。跨数据集视角进一步确认：两套独立癫痫语料（CHB-MIT
+与 Siena）数据集内冻结探针均达 AUC\ensuremath{\approx}0.73--0.75，但跨数据集迁移跌到
+0.55--0.60------"多任务/多诊断"的能力是渐进的，取决于每个任务的样本量、跨被试可分性以及跨域一致性。帕金森病的跨数据集对照给出了更硬的边界：两个采集完全不同的独立语料（ds002778
+与 ds003490）内冻结探针分别仅 0.647 与
+0.500（接近/等于随机），且双向跨数据集迁移（0.445 /
+0.528）均不高于随机------这排除了"单语料偶然不可分"的解释，指向早期 PD
+静息态 EEG 与年龄匹配对照在 30 s
+窗尺度上确实缺乏稳定的跨被试判别结构。而药物 ON/OFF
+对照则为"跨被试近随机"提供了机制层面的锚点：同一病人自己的 ON/OFF
+会话被试内可达 0.824 ± 0.091，跨被试却跌回 0.493 ±
+0.136------\textbf{药物态的电生理变化真实存在，却以患者特异形态编码，无法支撑跨被试泛化}，与临床上左旋多巴致
+EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds004000，宏平衡
+0.609）则给出第三种性状：任务态 ERP
+范式下的弱正向------比帕金森/静息态承载更多群体级结构，但仍远低于被试内报告；抑郁症案例进一步把边界从"信号可分性"推向"标签有效性"：ds003478
+的 SCID 二分类（0.532/0.443，两种分类器都不可分）中，"对照组"是 BDI
+19--29 的高自评亚临床个体，其自评严重度与 MDD
+组几乎完全重叠------任务标签的临床保真度（结构访谈 vs
+自评）本身限定了可分性天花板，这一教训在临床部署中（筛查量表与诊断访谈常被混用）尤其重要。这一组正/负对照强化了结论：\textbf{任务可分性（而非模型能力）是冻结/微调增益的首要决定因素，而跨被试泛化需要信号本身具有跨个体一致性，且标签需具备临床有效性}。
+
+\textbf{工程经济性。} 全部实验在消费级 Apple Silicon
+笔记本（MPS）上完成：全量睡眠/癫痫预处理与冻结探针均在数分钟内出结果；12
+轮骨干微调单折约 10 分钟（19 被试癫痫 LOSO 18--25
+分钟/折）。单卡成本门槛极低，方法可被任何研究组精确复现。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{6.
+局限与后续工作}\label{6-ux5c40ux9650ux4e0eux540eux7eedux5de5ux4f5c}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{癫痫任务 12 → 21 含发作被试}：CHB-MIT 全库有 24
+  被试，含发作记录者 21 名已全部接入（LOSO AUC 0.719/0.739），另以 Siena
+  7 被试做独立交叉验证；剩余 3
+  名为无发作对照/记录不完整被试，后续将结合\textbf{类不平衡处理 +
+  域对齐}，目标把 LOSO 平衡准确率与敏感度进一步推高。
+\item
+  \textbf{癫痫微调未优于探针}：已在 19 被试 LOSO 上完成微调骨干对照（AUC
+  0.692 \ensuremath{\leq} 探针
+  0.721），表明单纯骨干适配在稀有/域偏移任务上收益有限；下一步聚焦\textbf{类不平衡重采样与跨域对齐}，而非更多微调轮次。
+\item
+  \textbf{更多疾病诊断}：已接入阿尔茨海默病/额颞叶痴呆/对照三分类（ds004504）、帕金森病二分类双独立语料（ds002778
+  + ds003490，跨数据集复现负结果）、帕金森药物 ON/OFF
+  态（ds003490，被试内/跨被试对照）、第二癫痫语料（Siena）的跨数据集验证与精神分裂症二分类（ds004000，43
+  被试最后通牒博弈任务态，弱正向）；后续计划接入更多公开数据集（如 TUH
+  EEG 异常检测、抑郁相关公开数据），扩充"多任务输出"的疾病覆盖面。就
+  ADHD 而言，我们对公开渠道做了系统检索（OpenNeuro
+  按关键词/模态/诊断过滤、GitHub、OSF、Zenodo、IEEE
+  DataPort、Kaggle）：未发现可直接下载的 ADHD EEG
+  完整语料------OpenNeuro 无 ADHD-EEG 数据集，常见镜像为 0
+  字节占位文件，TDBRAIN 等需在 OSF 上申请访问，IEEE DataPort/Kaggle
+  需注册凭据，故 ADHD
+  接入暂缓并如实记录为数据可得性限制。帕金森药物态的"被试内可解码、跨被试不可解码"结论促成下一步：为受个体差异主导的任务引入\textbf{个体级自适应}（如少量目标被试会话的个性化微调、域对齐），这是把"被试内
+  0.824"推向临床可用的可行路径。
+\item
+  \textbf{异构多任务干扰}：MI 上已验证朴素多任务有害；PCGrad
+  等梯度手术仅部分回收。将在微调范式下继续研究任务平衡。
+\item
+  \textbf{可能的 NPU 加速}：重训练型任务可利用 Huanxin ASI1--5 的 NPU
+  环境以加速骨干微调。
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{7. 结论}\label{7-ux7ed3ux8bba}
+
+我们交付了一套\textbf{可复现、内存安全、CPU/消费级 GPU
+可行}的统一多数据集预处理流水线，并在其上跨十四类公开数据集、十四种任务（含跨数据集验证）做了严格跨被试评估：运动想象
+59.1\%（109 被试）、睡眠分期 60 被试（夜间 84.4\% 达 SOTA、白天
+76.2\%、混合 79.0\%，跨队列迁移不对称 46.4\%/76.8\%）、癫痫检测 CHB-MIT
+12→21 含发作被试 LOSO（全库 AUC 0.719/0.739、平衡准确率
+0.644/0.669）并在第二个独立癫痫语料 Siena 上交叉验证（7 被试 LOSO AUC
+0.735，跨数据集迁移 0.575--0.596）、痴呆症 3 分类（ds004504，88
+被试）被试平衡准确率经骨干微调提升至 0.590（FTD 召回
+0.17→0.43）、帕金森病 2 分类三独立语料一致负结果（ds002778 31 被试
+0.647；ds003490 24 被试 0.500；\textbf{ds008875 234 被试大样本
+0.594/0.566 均不超多数类 0.659}，跨 289
+名被试排除"小样本偶然"解释）且双向跨数据集迁移（0.445/0.528）均不高于随机，进一步在
+11 名 PD 被试上发现药物 ON/OFF 态\textbf{被试内可解码（0.824 ±
+0.091）而跨被试不可解码（0.493 ± 0.136）}、抑郁症 SCID
+二分类（ds003478，SCID 干净子集 20 被试）冻结探针 0.532/0.443
+恰为或低于随机（负结果，成因是亚临床高自评对照 + 小样本）且 BDI
+连续回归亦不高于随机（第三种输出类型同样不可分）、精神分裂症二分类（ds004000，43
+被试 HC 24/SZ 19，最后通牒博弈任务态）分组 5 折宏平衡准确率 0.609±0.069
+显著高于随机且 plain 0.623 超多数类
+0.572（弱正向，与痴呆同阶而与帕金森/抑郁三向对照）、轻度创伤性脑损伤
+mTBI 二分类（ds005114，90 被试 DPX 任务态）被试级平衡准确率 0.535/0.570
+不超多数类
+0.628（负结果，任务态并不普遍优于静息态）、睡眠呼吸暂停事件检测（UCDDB，25
+被试整夜 PSG，30 s 窗 EEG）平衡准确率 0.497/0.522、AUC 0.539
+贴随机（负结果，主诊断信号在气流/血氧而非头皮 EEG，与同语料睡眠分期
+84.4\% 达标形成"分期可分、事件不可分"对照）、认知负荷二分类（eegmat，36
+被试，4 s 窗，背景 vs 心算）AUC 0.680/0.622 稳定超随机但 plain 准确率
+0.719/0.628 未超多数类
+0.747（弱正向，认知状态温和可分的中等信号）。标准范式达标、稀有范式受限、跨队列/跨数据集域敏感的分化结论，界定了"一个基础模型服务多种输入与多任务输出"当前的真实能力边界；微调对痴呆有效但对帕金森无效的对照，进一步说明增益取决于任务内在可分性而非方案本身，而抑郁案例表明\textbf{标签的临床保真度本身即可分性天花板}。这些结果为后续更多疾病数据集接入、更精细标记（如运动分期/药物状态）、类不平衡处理与域对齐提供了明确的工程路线。全部代码、预处理产物与逐折结果开源存档。
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{参考文献}\label{ux53c2ux8003ux6587ux732e}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Wang, Z., et al. CBraMod: A Cross-domain Brain Model for EEG Signal
+  Processing. \emph{ICLR}, 2025.
+\item
+  Lawhern, V. J., et al. EEGNet: A Compact Convolutional Network for
+  EEG-based Brain--Computer Interfaces. \emph{J. Neural Eng.}, 2018.
+\item
+  Yu, T., et al. Gradient Surgery for Multi-Task Learning.
+  \emph{NeurIPS}, 2020.
+\item
+  He, H., \& Wu, D. Transfer Learning for Brain--Computer Interfaces: A
+  Euclidean Space Data Alignment Approach. \emph{IEEE TBME}, 2019.
+\item
+  Goldberger, A. L., et al. PhysioBank, PhysioToolkit, and PhysioNet.
+  \emph{Circulation}, 2000.
+\item
+  Schalk, G., et al. BCI2000: A General-Purpose Brain--Computer
+  Interface (BCI) System. \emph{IEEE TBME}, 2004.（eegmmidb 采集系统）
+\item
+  Ramsøy, T. Z. EEG Motor Movement/Imagery Dataset. PhysioNet,
+  2009.（eegmmidb）
+\item
+  Wang, Z., et al. LaBraM: Large Brain Model for Learning Generic
+  Representations for EEG. \emph{ICLR}, 2024.
+\item
+  Wang, Z., et al. BIOT: Biosignal Transformer for Cross-data Learning
+  in the Wild. \emph{NeurIPS}, 2023.
+\item
+  Wang, J., et al. Tent: Fully Test-Time Adaptation by Entropy
+  Minimization. \emph{ICLR}, 2021.
+\item
+  Sun, Y., et al. Test-Time Training with Self-Supervision for
+  Generalization under Distribution Shifts. \emph{ICML}, 2020.
+\item
+  Shoeb, A., \& Guttag, J. Application of Machine Learning to Epileptic
+  Seizure Detection. \emph{ICML}, 2010.（CHB-MIT）
+\item
+  Goldberger, A. L., et al. PhysioNet Sleep-EDF
+  Database（sleep-edfx/1.0.0）. PhysioNet.
+\item
+  Ihle, M., et al. Siena Scalp EEG Database（siena-scalp-eeg/1.0.0）.
+  PhysioNet.
+\item
+  Kemp, B., et al. Analysis of a Sleep-Dependent Neuronal Feedback Loop:
+  The Slow-Wave Microcontinuity of the EEG. \emph{IEEE TBME},
+  2000.（Sleep-EDF）
+\item
+  Cavanagh, J. F. ds003490: Parkinson\textquotesingle s auditory oddball
+  + resting EEG. OpenNeuro, 2023.
+\item
+  Cavanagh, J. F., et al. ds002778: Parkinson\textquotesingle s disease
+  resting-state EEG. OpenNeuro.
+\item
+  Miltiadous, A., et al. ds004504: Alzheimer\textquotesingle s disease /
+  frontotemporal dementia resting EEG. OpenNeuro, 2023.
+\item
+  Cavanagh, J. F., et al. ds003478: Depression (SCID) resting EEG.
+  OpenNeuro.
+\item
+  ds004000: Schizophrenia / healthy-control ultimatum-game EEG.
+  OpenNeuro.
+\item
+  ds005114: Mild traumatic brain injury (mTBI) DPX task EEG. OpenNeuro.
+\item
+  ds008875: Parkinson\textquotesingle s disease resting-state EEG (156
+  PD / 78 CTL). OpenNeuro.
+\item
+  UCD Sleep Apnea Database（ucddb/1.0.0）. PhysioNet.
+\end{enumerate}
+
+\begin{quote}
+注：以上数据集条目仅标注其公开托管平台与用途，具体下载地址见
+\texttt{scripts/} 下对应下载脚本；SOTA
+对照数值取自各范式公开文献报告范围（多为更宽松的协议），严格数值对比以本文同协议复现为准。
+\end{quote}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{附录：复现指引}\label{ux9644ux5f55ux590dux73b0ux6307ux5f15}
+
+\begin{itemize}
+\tightlist
+\item
+  统一预处理：\texttt{python3\ src/preprocess\_unified.py\ -\/-dataset\ \{sleep\_edf\textbar{}chbmit\textbar{}siena\textbar{}ds004504\textbar{}ds002778\textbar{}ds003490\textbar{}ds003478\textbar{}ucddb\}\ -\/-data-dir\ \textless{}raw\textgreater{}\ -\/-out-dir\ data/processed\_unified\ -\/-max-per-class\ \textless{}N\textgreater{}}
+\item
+  睡眠呼吸暂停探针（UCDDB，窗级）：\texttt{python3\ scripts/download\_ucddb.py}
+  →
+  \texttt{python3\ src/preprocess\_unified.py\ -\/-dataset\ ucddb\ -\/-data-dir\ data/raw/ucddb\ -\/-out-dir\ data/processed\_unified}
+  →
+  \texttt{python3\ src/probe\_apnea.py\ -\/-folds\ 5\ -\/-clf\ \{mlp\textbar{}lr\}}
+\item
+  认知负荷探针（eegmat，4 s
+  窗）：\texttt{python3\ scripts/download\_eegmat.py} →
+  \texttt{python3\ src/preprocess\_unified.py\ -\/-dataset\ eegmat\ -\/-data-dir\ data/raw/eegmat\ -\/-out-dir\ data/processed\_unified}
+  →
+  \texttt{python3\ src/probe\_apnea.py\ -\/-suffix\ cogload\ -\/-n-times\ 800\ -\/-folds\ 5\ -\/-clf\ \{mlp\textbar{}lr\}\ -\/-tag\ cogload\_probe{[}\_lr{]}}
+\item
+  脑外伤探针（ds005114）：\texttt{python3\ src/probe\_tbi.py\ -\/-clf\ \{mlp\textbar{}lr\}}（读
+  \texttt{\_featcache/*\_tbi.npy}，含被试级投票指标）
+\item
+  睡眠探针：\texttt{python3\ src/probe\_sleep.py\ -\/-processed-dir\ data/processed\_unified\ -\/-folds\ 5}
+\item
+  癫痫探针：\texttt{python3\ src/probe\_seizure.py\ -\/-processed-dir\ data/processed\_unified\ -\/-clf\ \{mlp\textbar{}lr\}}
+\item
+  痴呆症探针：\texttt{python3\ src/probe\_ad.py\ -\/-processed-dir\ data/processed\_unified\ -\/-folds\ 5\ -\/-clf\ mlp}
+\item
+  痴呆症微调（含被试级平衡准确率）：\texttt{python3\ src/multitask\_train.py\ -\/-task\ dementia3\ -\/-folds\ 5\ -\/-epochs\ 12\ -\/-lr\ 5e-4\ -\/-tag\ dementia\_mt}
+\item
+  帕金森病探针：\texttt{python3\ src/probe\_parkinson.py\ -\/-processed-dir\ data/processed\_unified\ -\/-folds\ 5}
+\item
+  帕金森病微调：\texttt{python3\ src/finetune\_parkinson.py\ -\/-epochs\ 20\ -\/-lr\ 5e-4\ -\/-max-per-class\ 400\ -\/-tag\ parkinson\_ft}
+\item
+  帕金森病跨数据集复现：\texttt{python3\ src/preprocess\_unified.py\ -\/-dataset\ ds003490\ -\/-data-dir\ \textless{}raw\textgreater{}\ -\/-out-dir\ data/processed\_unified\ -\/-max-per-class\ 400}
+  后
+  \texttt{python3\ src/probe\_parkinson.py\ -\/-suffix\ \textquotesingle{}*\_parkinson490.npz\textquotesingle{}\ -\/-tag\ parkinson\_probe490}，跨数据集迁移：\texttt{python3\ src/probe\_parkinson\_cross.py\ -\/-tag\ parkinson\_cross}
+\item
+  帕金森药物 ON/OFF
+  态：\texttt{python3\ src/preprocess\_unified.py\ -\/-dataset\ ds003490\ -\/-data-dir\ \textless{}raw\textgreater{}\ -\/-out-dir\ data/processed\_unified\ -\/-max-per-class\ 400\ -\/-out-tag\ parkinson490med}
+  后
+  \texttt{python3\ src/probe\_med.py\ -\/-suffix\ \textquotesingle{}*\_parkinson490med.npz\textquotesingle{}\ -\/-tag\ parkinson\_med}
+\item
+  运动想象微调：\texttt{src/finetune.py}（eegmmidb，4 折，EA 可选）
+\item
+  癫痫微调（19 被试
+  LOSO）：\texttt{python3\ src/finetune\_seizure.py\ -\/-epochs\ 20\ -\/-tag\ seizure\_ft19}
+\item
+  精神分裂症预处理（流式）：\texttt{python3\ scripts/process\_ds004000\_stream.py\ -\/-out-dir\ data/processed\_unified\ -\/-max-win\ 180}（OpenNeuro
+  S3 直链 + .part 续传 + 逐被试清理）
+\item
+  精神分裂症探针：\texttt{python3\ src/probe\_sz.py\ -\/-processed-dir\ data/processed\_unified\ -\/-clf\ mlp}
+\item
+  原始数据下载：\texttt{scripts/download\_ds002778.py}、\texttt{scripts/download\_ds003490.py}（OpenNeuro，urlretrieve
+  + 超时/重试）
+\item
+  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe\}.json}
+\end{itemize}
+
+\end{document}
