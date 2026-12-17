@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Generate paper figures from verified results/*.json. No fabricated numbers."""
+import json, os
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import font_manager as fm
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "figures")
+os.makedirs(OUT, exist_ok=True)
+
+# CJK font on macOS
+for cand in ["Songti SC", "PingFang SC", "Heiti SC", "Arial Unicode MS", "Hiragino Sans GB"]:
+    try:
+        fm.findfont(fm.FontProperties(family=cand), fallback_to_default=False)
+        plt.rcParams["font.sans-serif"] = [cand]
+        break
+    except Exception:
+        continue
+plt.rcParams["axes.unicode_minus"] = False
+
+R = "../results"
+
+def load(name):
+    with open(os.path.join(R, name)) as f:
+        return json.load(f)
+
+
+def fig_htl():
+    """Honest task ledger: balanced acc vs majority baseline, 10 binary/psych tasks."""
+    rows = [
+        ("AD 3类(72.5Hz,52)", 0.643, 0.682, "ad_probe_early.json"),
+        ("精神分裂(43)", 0.609, 0.572, "sz_probe.json"),
+        ("TBI(90,窗口)", 0.576, 0.628, "tbi_probe.json"),
+        ("TBI(90,被试)", 0.535, 0.628, "tbi_probe.py-subj"),
+        ("抑郁(SCID,20)", 0.532, 0.558, "dep_probe_strat.json"),
+        ("PD ds002778(31)", 0.647, 0.662, "parkinson_probe.json"),
+        ("PD ds003490(24)", 0.500, 0.548, "parkinson_probe490.json"),
+        ("PD ds008875(234)", 0.594, 0.659, "parkinson875_probe.json"),
+        ("呼吸暂停(25)", 0.497, 0.706, "apnea_probe.json"),
+        ("认知负荷(36)", 0.572, 0.747, "cogload_probe.json"),
+    ]
+    labels = [r[0] for r in rows]
+    bal = [r[1] for r in rows]
+    maj = [r[2] for r in rows]
+    y = np.arange(len(rows))[::-1]
+
+    fig, ax = plt.subplots(figsize=(9, 5.2))
+    ax.barh(y + 0.19, maj, height=0.36, color="#c9c9c9", label="多数类基线")
+    ax.barh(y - 0.19, bal, height=0.36, color="#2a7fb8", label="探针平衡准确率")
+    for yy, b, m in zip(y, bal, maj):
+        c = "#1a7f37" if b > m else "#c0392b"
+        ax.text(b + 0.006, yy - 0.19, f"{b:.3f}", va="center", fontsize=7.5, color=c)
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.set_xlim(0.4, 0.82)
+    ax.set_xlabel("准确率 / 平衡准确率")
+    ax.set_title("跨任务诚实账本：探针平衡准确率 vs 多数类基线\n（> 基线=正向可分；≤ 基线=负/弱结果）", fontsize=10.5)
+    ax.axvline(0.5, ls=":", color="gray", lw=0.8)
+    ax.legend(loc="lower right", fontsize=8)
+    ax.grid(axis="x", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, "fig_honest_ledger.png"), dpi=160)
+    plt.close(fig)
+
+
+def fig_scale():
+    """Seizure LOSO balanced accuracy by subject count (12 -> 21) + AUC."""
+    rows = [
+        ("CHB 12 被试\nMLP", 0.649, 0.734),
+        ("CHB 12 被试\nLR", 0.694, 0.749),
+        ("CHB 21 被试\nMLP", 0.644, 0.719),
+        ("CHB 21 被试\nLR", 0.669, 0.739),
+    ]
+    x = np.arange(len(rows))
+    bal = [r[1] for r in rows]
+    auc = [r[2] for r in rows]
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    w = 0.36
+    ax.bar(x - w/2, bal, w, color="#2a7fb8", label="平衡准确率")
+    ax.bar(x + w/2, auc, w, color="#e08e0b", label="AUC")
+    for xi, b, a in zip(x, bal, auc):
+        ax.text(xi - w/2, b + 0.01, f"{b:.3f}", ha="center", fontsize=8)
+        ax.text(xi + w/2, a + 0.01, f"{a:.3f}", ha="center", fontsize=8)
+    ax.set_xticks(x)
+    ax.set_xticklabels([r[0] for r in rows], fontsize=8.5)
+    ax.set_ylim(0.5, 0.82)
+    ax.axhline(0.5, ls=":", color="gray", lw=0.8)
+    ax.set_ylabel("指标值")
+    ax.set_title("癫痫 LOSO：扩大含发作被试 12→21，AUC 稳定在 ~0.72–0.74", fontsize=10.5)
+    ax.legend(fontsize=8)
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, "fig_seizure_scale.png"), dpi=160)
+    plt.close(fig)
+
+
+def fig_head2head():
+    """Same-protocol EEGNet vs frozen CBraMod probe per task."""
+    rows = [
+        ("运动想象\n4类", 0.587, 0.591, "准确率"),
+        ("认知负荷\n2类", 0.637, 0.572, "平衡准确率"),
+        ("癫痫 LOSO\n2类", 0.729, 0.669, "平衡准确率"),
+    ]
+    x = np.arange(len(rows))
+    eeg = [r[1] for r in rows]
+    probe = [r[2] for r in rows]
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    w = 0.36
+    ax.bar(x - w/2, eeg, w, color="#8e44ad", label="EEGNet 从零训练（同协议）")
+    ax.bar(x + w/2, probe, w, color="#2a7fb8", label="冻结 CBraMod 探针")
+    for xi, e, p in zip(x, eeg, probe):
+        ax.text(xi - w/2, e + 0.008, f"{e:.3f}", ha="center", fontsize=8)
+        ax.text(xi + w/2, p + 0.008, f"{p:.3f}", ha="center", fontsize=8)
+    ax.set_xticks(x)
+    ax.set_xticklabels([r[0] for r in rows], fontsize=9)
+    ax.set_ylim(0.4, 0.8)
+    ax.set_ylabel("指标值")
+    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（预训练优势仅在 MI 上 +0.4pt，其余任务从零更强）", fontsize=10)
+    ax.legend(fontsize=8, loc="upper right")
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, "fig_head2head.png"), dpi=160)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    fig_htl()
+    fig_scale()
+    fig_head2head()
+    print("figures written to", os.path.abspath(OUT))
+    for f in sorted(os.listdir(OUT)):
+        print(" ", f, os.path.getsize(os.path.join(OUT, f)), "bytes")

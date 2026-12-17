@@ -4,6 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# stage figures next to the tex so relative includegraphics paths resolve
+mkdir -p figures
+cp -f ../figures/*.png figures/ 2>/dev/null || true
+
 pandoc ../paper_zh.md \
   -o paper_zh.tex \
   --from gfm --to latex --standalone \

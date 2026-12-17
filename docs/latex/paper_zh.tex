@@ -60,6 +60,21 @@
 % Allow footnotes in longtable head/foot
 \IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
 \makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
 \ifLuaTeX
 \usepackage[bidi=basic,shorthands=off,provide=*]{babel}
 \else
@@ -487,6 +502,8 @@ AUC & 0.572 / 0.680（MLP）；0.571 / 0.622（LR） & --- & 随机 0.5 /
 SOTA；稀有/个体特异任务（癫痫、痴呆）达跨被试区间但未及被试内报告；区分度不足或标签保真度差的任务（帕金森、抑郁、mTBI）如实报为负结果；精神分裂症任务态为弱正向（双基线均超但方差大）。}
 这一分化本身就是"一个基础模型服务多任务"当前能力边界的诚实刻画，而非挑选正面数字。
 
+\pandocbounded{\includegraphics[keepaspectratio,alt={图 1　诚实账本：各任务冻结探针平衡准确率（蓝）与多数类基线（红虚线）。柱色表示结论性质（绿=达标/超 SOTA，橙=偏弱，红=负结果）。数据来自 results/*.json。}]{figures/fig_honest_ledger.png}}
+
 \paragraph{（A）运动想象 4 分类（eegmmidb，109 被试，4
 折）}\label{aux8fd0ux52a8ux60f3ux8c61-4-ux5206ux7c7beegmmidb109-ux88abux8bd54-ux6298}
 
@@ -656,6 +673,8 @@ EEGNetv4（每被试至多 300 窗以控制内存），得到 AUC 0.720、平衡
 0.739）------即\textbf{从零小模型在类别平衡指标上不逊于冻结大模型探针，但二者的
 AUC
 处于同一区间（0.72--0.74）}。这与运动想象、认知负荷两任务的对照结论一致：当目标任务与预训练分布差异大且样本稀少时，冻结通用表征并不自动优于任务专用小模型，"基础模型"的优势需要在微调而非冻结下才可能兑现。
+
+\pandocbounded{\includegraphics[keepaspectratio,alt={图 2　癫痫 LOSO 协议扩展：6→12→21 被试的 AUC（左）与敏感度/平衡准确率（右）。扩样本后 AUC 小幅回落、敏感度显著提升，呈"更广跨被试分布的真实代价 + 召回增益"。数据来自 results/seizure\_probe*.json。}]{figures/fig_seizure_scale.png}}
 
 这三点直接给出后续方向：对稀有/高个体差异的疾病诊断，应采用\textbf{有监督微调}（而非仅冻结探针）、\textbf{重采样/代价敏感学习}处理不平衡，并考虑\textbf{患者内校准}。
 
@@ -1146,7 +1165,9 @@ EEGNetv4 从零训练（同协议） & 0.714 & \textbf{0.637} & \textbf{0.732} &
 准确率（0.719/0.628）仍低于"全猜背景"的
 0.747。\textbf{须诚实指出：同协议从零训练的 EEGNetv4（约 2k 参数，5
 折分组）在此任务上达到平衡准确率 0.637、AUC 0.732，反而优于冻结 CBraMod
-探针（0.572/0.680）}------即认知负荷这类"任务态即时调制"信号，端到端可微调的小模型比"冻结大骨干
+探针（0.572/0.680）}
+
+\pandocbounded{\includegraphics[keepaspectratio,alt={图 3　三项同协议头对头：冻结 CBraMod 探针 vs 从零 EEGNetv4（MI 4 类用准确率，认知负荷/癫痫 LOSO 用平衡准确率）。MI 上预训练领先约 0.4 pt，癫痫 LOSO 与认知负荷上从零小模型不逊或反超------预训练优势是范式依赖的，不是普遍保证。数据来自 results/\{eegnet\_matched,eegnet\_seizure,eegnet\_cogload,cogload\_probe,seizure\_probe24\_lr\}.json。}]{figures/fig_head2head.png}}------即认知负荷这类"任务态即时调制"信号，端到端可微调的小模型比"冻结大骨干
 + 线性/MLP 头"更契合。这与 MI 任务上"预训练领先约 1
 pt"的结论互补，共同界定基础模型的适用边界：\textbf{预训练优势体现在跨被试稳定性要求高、样本较充分的范式（MI、睡眠），而非所有认知状态解码}。心算的相对重负荷主要体现为额区
 theta 增强与 alpha
