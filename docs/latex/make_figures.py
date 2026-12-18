@@ -99,6 +99,7 @@ def fig_scale():
 def fig_head2head():
     """Same-protocol EEGNet vs frozen CBraMod probe per task."""
     rows = [
+        ("睡眠分期\nSC 16 被试", 0.797, 0.844, "准确率"),
         ("运动想象\n4类", 0.587, 0.591, "准确率"),
         ("认知负荷\n2类", 0.637, 0.572, "平衡准确率"),
         ("癫痫 LOSO\n2类", 0.729, 0.669, "平衡准确率"),
@@ -106,7 +107,7 @@ def fig_head2head():
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
     probe = [r[2] for r in rows]
-    fig, ax = plt.subplots(figsize=(7, 4.2))
+    fig, ax = plt.subplots(figsize=(7.8, 4.2))
     w = 0.36
     ax.bar(x - w/2, eeg, w, color="#8e44ad", label="EEGNet 从零训练（同协议）")
     ax.bar(x + w/2, probe, w, color="#2a7fb8", label="冻结 CBraMod 探针")
@@ -114,10 +115,10 @@ def fig_head2head():
         ax.text(xi - w/2, e + 0.008, f"{e:.3f}", ha="center", fontsize=8)
         ax.text(xi + w/2, p + 0.008, f"{p:.3f}", ha="center", fontsize=8)
     ax.set_xticks(x)
-    ax.set_xticklabels([r[0] for r in rows], fontsize=9)
-    ax.set_ylim(0.4, 0.8)
+    ax.set_xticklabels([r[0] for r in rows], fontsize=8.5)
+    ax.set_ylim(0.4, 0.88)
     ax.set_ylabel("指标值")
-    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（预训练优势仅在 MI 上 +0.4pt，其余任务从零更强）", fontsize=10)
+    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（睡眠分期预训练优势最大 +4.7pt；MI 微弱 +0.4pt；认知负荷/癫痫从零反超）", fontsize=9.5)
     ax.legend(fontsize=8, loc="upper right")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()

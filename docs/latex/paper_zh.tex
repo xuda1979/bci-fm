@@ -589,6 +589,12 @@ ST → SC（跨队列） & 44 → 16 & 76.8\% \\
 \end{longtable}
 }
 
+\textbf{同协议从零训练对照（EEGNetv4，16 SC 被试、4799 窗、被试不重叠 5
+折）}：准确率 \textbf{79.7\% ± 2.6\%}、平衡准确率 0.720 ±
+0.025，显著低于冻结 CBraMod 探针的 \textbf{84.4\% ± 3.7\%}（+4.7
+pt）。这与认知负荷、癫痫上"从零小模型反超探针"形成鲜明对照------在\textbf{信号强、跨个体结构稳定}的睡眠范式上，预训练表征的增益最充分体现（详见
+§4.4 头对头图 3）。
+
 关键发现（比"更大数字"更重要的协议洞察）：
 
 \begin{enumerate}
@@ -1167,9 +1173,11 @@ EEGNetv4 从零训练（同协议） & 0.714 & \textbf{0.637} & \textbf{0.732} &
 折分组）在此任务上达到平衡准确率 0.637、AUC 0.732，反而优于冻结 CBraMod
 探针（0.572/0.680）}
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={图 3　三项同协议头对头：冻结 CBraMod 探针 vs 从零 EEGNetv4（MI 4 类用准确率，认知负荷/癫痫 LOSO 用平衡准确率）。MI 上预训练领先约 0.4 pt，癫痫 LOSO 与认知负荷上从零小模型不逊或反超------预训练优势是范式依赖的，不是普遍保证。数据来自 results/\{eegnet\_matched,eegnet\_seizure,eegnet\_cogload,cogload\_probe,seizure\_probe24\_lr\}.json。}]{figures/fig_head2head.png}}------即认知负荷这类"任务态即时调制"信号，端到端可微调的小模型比"冻结大骨干
-+ 线性/MLP 头"更契合。这与 MI 任务上"预训练领先约 1
-pt"的结论互补，共同界定基础模型的适用边界：\textbf{预训练优势体现在跨被试稳定性要求高、样本较充分的范式（MI、睡眠），而非所有认知状态解码}。心算的相对重负荷主要体现为额区
+\pandocbounded{\includegraphics[keepaspectratio,alt={图 3　四项同协议头对头：冻结 CBraMod 探针 vs 从零 EEGNetv4（睡眠分期与 MI 4 类用准确率，认知负荷/癫痫 LOSO 用平衡准确率）。睡眠分期上冻结探针领先 +4.7 pt（0.844 vs 0.797，预训练优势最大），MI 上微弱领先 +0.4 pt，认知负荷与癫痫 LOSO 上从零小模型不逊或反超------预训练优势是范式依赖的，随信号强/弱与跨个体结构稳定度变化。数据来自 results/\{eegnet\_sleep\_sc16,sleep\_probe\_sc16,eegnet\_matched,eegnet\_seizure,eegnet\_cogload,cogload\_probe,seizure\_probe24\_lr\}.json。}]{figures/fig_head2head.png}}------睡眠分期上冻结探针显著优于从零小模型（84.4\%
+vs 79.7\%，\textbf{+4.7
+pt}）而认知负荷这类"任务态即时调制"信号，端到端可微调的小模型比"冻结大骨干
++ 线性/MLP 头"更契合（EEGNet 0.637/0.732 vs 探针
+0.572/0.680）。二者共同界定基础模型的适用边界：\textbf{预训练优势体现于跨被试稳定性要求高、群体级结构强且样本较充分的范式（睡眠、MI），而非所有认知状态解码}。心算的相对重负荷主要体现为额区
 theta 增强与 alpha
 去同步，属\textbf{任务态诱发的即时调制}而非稳定群体差异，故 4 s
 窗冻结特征只捕捉到中等可分性。这与睡眠分期（强、稳定可分）形成梯度对照：\textbf{同一骨干在认知状态解码上给出"方向正确、强度不足"的中等信号}------再次说明可分性由神经签名的强度与跨个体一致性决定，而非骨干能力。
