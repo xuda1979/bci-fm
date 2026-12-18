@@ -41,13 +41,14 @@ def fig_htl():
         ("呼吸暂停(25)", 0.497, 0.706, "apnea_probe.json"),
         ("认知负荷(36)", 0.572, 0.747, "cogload_probe.json"),
         ("酒精成瘾(122)", 0.631, 0.636, "uci_eeg_probe.json"),
+        ("抽动症/ADHD(432)", 0.469, 0.296, "tsadhd_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
     maj = [r[2] for r in rows]
     y = np.arange(len(rows))[::-1]
 
-    fig, ax = plt.subplots(figsize=(9, 5.2))
+    fig, ax = plt.subplots(figsize=(9, 5.8))
     ax.barh(y + 0.19, maj, height=0.36, color="#c9c9c9", label="多数类基线")
     ax.barh(y - 0.19, bal, height=0.36, color="#2a7fb8", label="探针平衡准确率")
     for yy, b, m in zip(y, bal, maj):
@@ -55,7 +56,7 @@ def fig_htl():
         ax.text(b + 0.006, yy - 0.19, f"{b:.3f}", va="center", fontsize=7.5, color=c)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=8.5)
-    ax.set_xlim(0.4, 0.82)
+    ax.set_xlim(0.25, 0.82)
     ax.set_xlabel("准确率 / 平衡准确率")
     ax.set_title("跨任务诚实账本：探针平衡准确率 vs 多数类基线\n（> 基线=正向可分；≤ 基线=负/弱结果）", fontsize=10.5)
     ax.axvline(0.5, ls=":", color="gray", lw=0.8)
@@ -105,11 +106,12 @@ def fig_head2head():
         ("认知负荷\n2类", 0.637, 0.572, "平衡准确率"),
         ("癫痫 LOSO\n2类", 0.729, 0.669, "平衡准确率"),
         ("酒精成瘾\n2类", 0.705, 0.672, "准确率"),
+        ("抽动症/ADHD\n4类", 0.459, 0.469, "平衡准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
     probe = [r[2] for r in rows]
-    fig, ax = plt.subplots(figsize=(7.8, 4.2))
+    fig, ax = plt.subplots(figsize=(8.6, 4.4))
     w = 0.36
     ax.bar(x - w/2, eeg, w, color="#8e44ad", label="EEGNet 从零训练（同协议）")
     ax.bar(x + w/2, probe, w, color="#2a7fb8", label="冻结 CBraMod 探针")
@@ -120,7 +122,7 @@ def fig_head2head():
     ax.set_xticklabels([r[0] for r in rows], fontsize=8.5)
     ax.set_ylim(0.4, 0.88)
     ax.set_ylabel("指标值")
-    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（睡眠分期预训练优势最大 +4.7pt；MI 微弱 +0.4pt；认知负荷/癫痫/酒精成瘾从零或微调反超）", fontsize=9.5)
+    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（睡眠分期预训练优势最大 +4.7pt；MI 微弱 +0.4pt；认知负荷/癫痫/酒精成瘾从零或微调反超；抽动症/ADHD 4 类冻结与从零持平）", fontsize=9.5)
     ax.legend(fontsize=8, loc="upper right")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
