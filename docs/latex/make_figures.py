@@ -40,6 +40,7 @@ def fig_htl():
         ("PD ds008875(234)", 0.594, 0.659, "parkinson875_probe.json"),
         ("呼吸暂停(25)", 0.497, 0.706, "apnea_probe.json"),
         ("认知负荷(36)", 0.572, 0.747, "cogload_probe.json"),
+        ("酒精成瘾(122)", 0.631, 0.636, "uci_eeg_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
@@ -103,6 +104,7 @@ def fig_head2head():
         ("运动想象\n4类", 0.587, 0.591, "准确率"),
         ("认知负荷\n2类", 0.637, 0.572, "平衡准确率"),
         ("癫痫 LOSO\n2类", 0.729, 0.669, "平衡准确率"),
+        ("酒精成瘾\n2类", 0.705, 0.672, "准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
@@ -118,7 +120,7 @@ def fig_head2head():
     ax.set_xticklabels([r[0] for r in rows], fontsize=8.5)
     ax.set_ylim(0.4, 0.88)
     ax.set_ylabel("指标值")
-    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（睡眠分期预训练优势最大 +4.7pt；MI 微弱 +0.4pt；认知负荷/癫痫从零反超）", fontsize=9.5)
+    ax.set_title("同协议头对头：预训练探针 vs 从零 EEGNet\n（睡眠分期预训练优势最大 +4.7pt；MI 微弱 +0.4pt；认知负荷/癫痫/酒精成瘾从零或微调反超）", fontsize=9.5)
     ax.legend(fontsize=8, loc="upper right")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()

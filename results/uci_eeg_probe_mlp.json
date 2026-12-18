@@ -1,0 +1,55 @@
+{
+  "task": "uci_eeg_alcohol",
+  "probe": "mlp",
+  "labels": [
+    "control",
+    "alcoholic"
+  ],
+  "n_subjects": 122,
+  "n_trials": 11057,
+  "device": "mps",
+  "folds": [
+    [
+      0,
+      0.6647295485024587,
+      {
+        "control": 0.423,
+        "alcoholic": 0.809
+      }
+    ],
+    [
+      1,
+      0.6907807675341862,
+      {
+        "control": 0.533,
+        "alcoholic": 0.786
+      }
+    ],
+    [
+      2,
+      0.6743542435424354,
+      {
+        "control": 0.526,
+        "alcoholic": 0.762
+      }
+    ],
+    [
+      3,
+      0.628001812415043,
+      {
+        "control": 0.468,
+        "alcoholic": 0.72
+      }
+    ],
+    [
+      4,
+      0.6556473829201102,
+      {
+        "control": 0.403,
+        "alcoholic": 0.78
+      }
+    ]
+  ],
+  "mean_acc": 0.6627027509828467,
+  "std_acc": 0.020891019872165722
+}

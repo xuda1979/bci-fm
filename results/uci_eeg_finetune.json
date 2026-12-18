@@ -1,0 +1,17 @@
+{
+  "task": "uci_eeg_alcohol",
+  "probe": "finetune",
+  "n_subjects": 122,
+  "n_trials": 11057,
+  "device": "mps",
+  "epochs": 20,
+  "folds": [
+    0.6929,
+    0.7878,
+    0.7389,
+    0.6919,
+    0.7355
+  ],
+  "mean_acc": 0.7294148216596149,
+  "std_acc": 0.03544533060644031
+}

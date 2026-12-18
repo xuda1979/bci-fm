@@ -1,0 +1,64 @@
+{
+  "task": "uci_eeg_alcohol",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "control",
+    "alcoholic"
+  ],
+  "n_subjects": 122,
+  "n_windows": 11057,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.6584711667411712,
+      0.6243249701314217,
+      {
+        "control": 0.489,
+        "alcoholic": 0.76
+      }
+    ],
+    [
+      1,
+      0.7697397441552712,
+      0.7726679826502318,
+      {
+        "control": 0.785,
+        "alcoholic": 0.761
+      }
+    ],
+    [
+      2,
+      0.705719557195572,
+      0.7298255011058763,
+      {
+        "control": 0.824,
+        "alcoholic": 0.636
+      }
+    ],
+    [
+      3,
+      0.6846397825101949,
+      0.6378019278821414,
+      {
+        "control": 0.462,
+        "alcoholic": 0.813
+      }
+    ],
+    [
+      4,
+      0.7043158861340679,
+      0.6336398672110505,
+      {
+        "control": 0.426,
+        "alcoholic": 0.841
+      }
+    ]
+  ],
+  "mean_acc": 0.7045772273472555,
+  "std_acc": 0.036798905811748675,
+  "mean_bal_acc": 0.6796520497961444,
+  "std_bal_acc": 0.06016473780501939
+}
