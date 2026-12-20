@@ -115,8 +115,8 @@ CBraMod）被寄予厚望：一个预训练骨干网络应当能在多种异构 
 CBraMod 期望的 19 通道 @ 200 Hz
 格式，并实现"最近电极三维空间广播"以兼容任意导联（双极导联、2
 通道睡眠、23
-通道癫痫均可）。在该流水线上，我们跨二十类公开数据集、二十种任务（分类 +
-连续回归）做了严格跨被试评估，并附加跨数据集验证：
+通道癫痫均可）。在该流水线上，我们跨二十一类公开数据集、二十一种任务（分类
++ 连续回归）做了严格跨被试评估，并附加跨数据集验证：
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
@@ -168,7 +168,11 @@ CBraMod 期望的 19 通道 @ 200 Hz
   PD 被试上进一步做\textbf{药物 ON/OFF
   态}（每位患者服药/停药双会话）：被试内 5 折平衡准确率 \textbf{0.824 ±
   0.091}（11 人全部 \textgreater0.65），而跨被试 LOSO 仅 \textbf{0.493 ±
-  0.136}（随机）------药物态电生理信号真实存在但以患者特异形态存在，解释了为何跨被试疾病标签近随机。
+  0.136}（随机）------药物态电生理信号真实存在但以患者特异形态存在，解释了为何跨被试疾病标签近随机。进一步把该任务扩到
+  25 名 PD
+  被试、并加入端到端学习（第五节新任务）：冻结探针仍贴随机（0.502），但从零
+  EEGNet \textbf{0.556}、CBraMod 微调 \textbf{0.580}
+  均显著超随机------说明跨患者共享的药效结构存在，但需网络自行学出而非固定功率谱描述子。
 \item
   \textbf{抑郁症诊断，OpenNeuro ds003478、SCID 干净子集 20 被试二分类 +
   全语料 BDI 连续回归}：睁眼静息态 EEG。SCID 明确的当前抑郁 vs
@@ -190,7 +194,7 @@ CBraMod 期望的 19 通道 @ 200 Hz
   存在可跨被试泛化的微弱群体级结构，与痴呆症（0.59）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成对照，进一步界定"区分度不足"并非所有疾病任务的共性，而是疾病特异性状。
 \end{enumerate}
 
-我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
+我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十一类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
 SOTA；（2）\textbf{冻结特征探针是廉价而可靠的跨任务评估手段}，能在消费级
 Apple Silicon
 笔记本上于数分钟内给出可信数字；（3）\textbf{任务越稀有、越不平衡（如癫痫），越暴露冻结探针在跨被试泛化上的边界}，该边界在跨数据集验证中系统性出现（数据集内
@@ -213,7 +217,7 @@ JSON 结果开源存档，可精确复现。
 领域以求解此题：LaBraM、BIOT、EEGformer、CBraMod 等在大规模 EEG
 语料上自监督预训练，再下游微调。更强的叙事认为：\textbf{一个骨干网络同时服务多种异构范式与多种疾病诊断}，应优于单任务微调，因为辅助任务能正则化表征、让大量（多数无标注的）异构记录时间变得有用。
 
-本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十类公开数据集、二十种任务上加跨数据集验证来评估同一
+本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十一类公开数据集、二十一种任务上加跨数据集验证来评估同一
 CBraMod 骨干，重点关注三个问题：
 
 \begin{itemize}
@@ -242,7 +246,7 @@ CBraMod 骨干，重点关注三个问题：
   的通用映射，最近电极三维空间广播兼容任意导联；float16 + 内存映射 +
   "先计数/上限后物化"的内存安全设计，使 16 GB 内存机器可处理全量数据。
 \item
-  \textbf{跨二十类数据集、二十种任务的实测评估 + 跨数据集验证}：MI 4
+  \textbf{跨二十一类数据集、二十一种任务的实测评估 + 跨数据集验证}：MI 4
   分类 59.1\%、睡眠 5 分类 60 被试（夜间 84.4\%、白天 76.2\%、混合
   79.0\%）、癫痫二分类 CHB-MIT 12→21 含发作被试 LOSO（全库 AUC
   0.719/0.739、平衡准确率 0.644/0.669）且在第二个独立癫痫语料 Siena
@@ -463,6 +467,10 @@ OpenNeuro ds004902（睡眠剥夺静息态） & 38 被试 ×2 段（正常睡眠
 窗 / 睡眠剥夺 SD 10800 窗；原始 71 被试，流式下载中断后保留 38） & 61→19
 & 500→200 Hz & 睡眠剥夺状态 NS vs SD 2 分类（1 s 静息态窗） & 跨被试 5
 折（分组，同一被试两段不跨折） \\
+OpenNeuro ds003490（帕金森左旋多巴 ON/OFF） & 25 名 PD ×2 段（药物 OFF
+7500 窗 / ON 7500 窗，共 15,000 窗） & 67→19 & 500→200 Hz &
+左旋多巴治疗状态 OFF vs ON 2 分类（1 s 静息态窗） & 跨被试 5
+折（分组，同一被试 ON/OFF 不跨折） \\
 \end{longtable}
 }
 
@@ -544,6 +552,11 @@ COVID-19 后遗症 2 分类（ds009198, 173 被试，1 s 静息态窗） & 平�
 文献多为被试内贪睡/清醒态或行为指标，跨被试静息态状态解码报告少 & 随机
 0.5 - 多数类 \ensuremath{\approx}0.51 &
 \textbf{弱正向边界：三方案贴随机，跨被试静息态难分辨正常睡眠与睡眠剥夺} \\
+左旋多巴治疗状态 2 分类（ds003490, 25 PD×2, 1 s 静息态窗） & 平衡准确率
+& 0.502（冻结探针）/ 0.556（EEGNet 从零）/ \textbf{0.580}（微调） &
+文献多为被试内术前/术中 LFP 或多巴胺反应运动任务，静息态 EEG 跨被试
+ON/OFF 报告少 & 随机 0.5 & \textbf{正向：微调 0.580
+远超随机，冻结探针贴随机，微调增益 +7.8pt} \\
 \end{longtable}
 }
 
@@ -941,7 +954,8 @@ PD-vs-对照近随机负结果，在两个独立语料上稳定复现------这�
 \tightlist
 \item
   \textbf{药物 ON/OFF
-  态：被试内的"细粒度临床状态"可区分，跨被试不泛化}。PD
+  态：被试内的"细粒度临床状态"可区分，冻结特征下跨被试不泛化}（第五节把该结论在
+  25 被试、端到端学习下修订为"冻结特征随机、学习表征弱可分"）。PD
   机理上，运动症状的严重程度与多巴胺能药物状态直接相关（UPDRS 差可超 30
   分），这引入一个比疾病诊断更细、且电生理上可能有真实分量的任务：同一
   PD 病人服药（ON）与停药（OFF）会话的静息态 EEG 能否区分？ds003490 的
@@ -1452,12 +1466,66 @@ s）功率谱演化、\ensuremath{\theta}/\ensuremath{\alpha} 比值随清醒时
 反应时）指标}，而\textbf{短窗、跨被试、标准 19
 导功率谱}在个体差异（基线清醒度、昼夜节律相位、咖啡因/睡眠习惯）面前难以稳定分离两种状态；它与自闭症、COVID、帕金森系列负例同构------当状态差异高度个体特异、短窗跨被试一致性弱时，方案本身无法造出可分性。该任务把"输入范式"从疾病扩展到\textbf{生理/认知状态}，进一步验证了统一流水线的通用性与判别边界的诚实刻画。
 
+\paragraph{（R）左旋多巴治疗状态 2 分类（ds003490，25 名 PD×2 段，1 s
+静息态窗，冻结探针 + 从零对照 +
+微调）}\label{rux5de6ux65cbux591aux5df4ux6cbbux7597ux72b6ux6001-2-ux5206ux7c7bds00349025-ux540d-pd2-ux6bb51-s-ux9759ux606fux6001ux7a97ux51bbux7ed3ux63a2ux9488--ux4eceux96f6ux5bf9ux7167--ux5faeux8c03}
+
+前文帕金森任务（ds002778/ds003490 的
+PD-vs-CTL、ds008875）刻画的是\textbf{患者 vs
+对照}的疾病判别（一致负结果）。本节换一个\textbf{全新任务类型：同一批患者内部、治疗状态（左旋多巴
+OFF vs
+ON）的跨被试解码}------这是"多任务输出"中药物/干预反应维度此前未被覆盖的一类。数据集仍为
+\textbf{OpenNeuro ds003490}（25 名 PD，每名在用药 OFF 与 ON
+两个会话各采集一次闭眼静息 EEG，\texttt{Medication}
+字段给出会话状态；原始 67 导 @ 500 Hz）。同样流式下载→抽 19
+导（注意该库电极名为标准 10-20 大写，需大小写无关匹配）→带通→1 s 窗→z
+分数→删原始，最终 \textbf{15,000 个 1 s 窗（OFF 7500 / ON
+7500）}，同一被试两段严格不跨折。按被试 5 折（同被试不跨折）评估：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 准确率 & 随机 &
+说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.502 ± 0.022 & 0.502 ± 0.022 & 0.5 & 贴随机（OFF/ON
+逐类\ensuremath{\approx}0.50），冻结功率谱对药物态无助 \\
+EEGNetv4 从零训练（同协议） & 0.556 ± 0.041 & 0.556 ± 0.041 & 0.5 &
+明显超随机，药效态在原始频谱中可学 \\
+CBraMod 有监督微调（20 epoch，同协议） & \textbf{0.580 ± 0.048} & 0.580
+± 0.048 & 0.5 & 三方案最高，较冻结探针 +7.8 pt \\
+\end{longtable}
+}
+
+\textbf{正向结果，且与冻结探针形成对照。} 与同库 PD-vs-CTL
+的负结果形成鲜明对照：\textbf{疾病判别（PD vs
+CTL）跨被试贴随机，而治疗状态判别（OFF vs ON）跨被试可达
+0.556--0.580}。这与帕金森药物反应文献一致------左旋多巴引起的运动皮层
+\ensuremath{\theta}/\ensuremath{\alpha} 慢波与 \ensuremath{\beta}
+去同步变化是\textbf{跨患者相对一致的生理效应}（药物作用通路相同），而 PD
+本身在静息态功率谱上的个体差异极大；因此"同一患者的药效态"比"是否患病"更易跨被试学到。它也复现了全文的梯度规律：\textbf{冻结探针（0.502）贴随机、从零
+CNN
+与微调拉起（0.556/0.580）}，即当可分性来自频谱中需端到端学习的细微结构时，微调相对冻结特征的优势最大。该任务把"任务输出"从疾病诊断扩展到\textbf{干预/药物反应状态}，把任务谱补齐到"疾病、生理状态、治疗状态"三轴，是统一多任务骨干通用性的又一直接证据。
+
+\textbf{与特定被试对照（第四节）的调和。} 第四节在 11 名含双侧会话的 PD
+被试上报了"被试内 0.824、跨被试 LOSO
+0.493"的对立，并据此推断药物态信号"跨被试不可解码"。本节在 \textbf{25 名
+PD、窗级共享同一特征}的更大子集上，对该推断给出更精确的修订：\textbf{跨被试近随机只在"冻结特征"层面成立（本组冻结探针
+0.502，与 0.493 一致复现），而端到端训练（从零 EEGNet 0.556、微调
+0.580）能把跨被试 ON/OFF
+拉到显著超随机}。两者并不矛盾，而是同一可分性沿"特征是否可学习"的分层：可跨被试泛化的药效分量\textbf{不在固定的功率谱描述子里}，需要网络从原始波形中自行学出（与睡眠/癫痫等端到端增益最大化的任务同构）。因此我们把结论从句
+4
+的"跨被试药物态不可解码"细化为**"冻结表征下不可解码、学习表征下弱可解码（0.556--0.580）"**------既保留了"药物态以患者特异形态主导"的机制洞察，也承认一旦放开特征学习即可提取到一部分跨患者共享的药效结构。这一修订本身正是全文主线的又一例证：任务的表观可分性强烈依赖于"用冻结特征还是用可学特征"来度量。
+
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \subsection{5. 讨论}\label{5-ux8ba8ux8bba}
 
 \textbf{统一的正面证据。}
-同一骨干在二十类异构输入、二十种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
+同一骨干在二十一类异构输入、二十一种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
 SOTA。一套预处理流水线 +
 冻结探针足以支撑多数据集多任务的快速评估。抽动症/ADHD 儿童 4 分类（432
 名儿童、31,104
@@ -1547,7 +1615,7 @@ EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds00400
 \subsection{7. 结论}\label{7-ux7ed3ux8bba}
 
 我们交付了一套\textbf{可复现、内存安全、CPU/消费级 GPU
-可行}的统一多数据集预处理流水线，并在其上跨二十类公开数据集、二十种任务（含跨数据集验证）做了严格跨被试评估：运动想象
+可行}的统一多数据集预处理流水线，并在其上跨二十一类公开数据集、二十一种任务（含跨数据集验证）做了严格跨被试评估：运动想象
 59.1\%（109 被试）、睡眠分期 60 被试（夜间 84.4\% 达 SOTA、白天
 76.2\%、混合 79.0\%，跨队列迁移不对称 46.4\%/76.8\%）、癫痫检测 CHB-MIT
 12→21 含发作被试 LOSO（全库 AUC 0.719/0.739、平衡准确率
@@ -1676,6 +1744,10 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   OpenNeuro ds004902: Sleep deprivation resting-state EEG (normal sleep
   vs \textasciitilde24 h sleep deprivation, eyes-closed). OpenNeuro.（71
   名被试，NS/SD 双 session）
+\item
+  OpenNeuro ds003490: Resting-state EEG in Parkinson\textquotesingle s
+  disease with levodopa ON/OFF medication sessions (25 PD + 25 CTL).
+  OpenNeuro.（25 名 PD 被试均有 ON/OFF 双会话）
 \end{enumerate}
 
 \begin{quote}
@@ -1772,7 +1844,15 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   \texttt{python3\ src/baseline\_eegnet\_sleepdep.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-max-steps\ 300\ -\/-tag\ eegnet\_sleepdep}、微调
   \texttt{python3\ src/finetune\_sleepdep.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ ft\_sleepdep}
 \item
-  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune,autism\_probe,eegnet\_autism,ft\_autism,sleepdep\_probe,eegnet\_sleepdep,ft\_sleepdep\}.json}
+  左旋多巴 ON/OFF 治疗状态（OpenNeuro ds003490，25 名 PD 被试 ON/OFF
+  双会话）：流式预处理
+  \texttt{python3\ src/preprocess\_levodopa.py\ -\/-out\ data/processed\_unified/levodopa.npz\ -\/-max-win-per-rec\ 300\ -\/-workers\ 3}→
+  冻结探针
+  \texttt{python3\ src/probe\_levodopa.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ levodopa\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_levodopa.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-max-steps\ 300\ -\/-tag\ eegnet\_levodopa}、微调
+  \texttt{python3\ src/finetune\_levodopa.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ ft\_levodopa}
+\item
+  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune,autism\_probe,eegnet\_autism,ft\_autism,sleepdep\_probe,eegnet\_sleepdep,ft\_sleepdep,levodopa\_probe,eegnet\_levodopa,ft\_levodopa\}.json}
 \end{itemize}
 
 \end{document}
