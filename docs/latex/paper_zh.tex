@@ -115,7 +115,7 @@ CBraMod）被寄予厚望：一个预训练骨干网络应当能在多种异构 
 CBraMod 期望的 19 通道 @ 200 Hz
 格式，并实现"最近电极三维空间广播"以兼容任意导联（双极导联、2
 通道睡眠、23
-通道癫痫均可）。在该流水线上，我们跨二十四类公开数据集、二十四种任务（分类
+通道癫痫均可）。在该流水线上，我们跨二十五类公开数据集、二十五种任务（分类
 + 连续回归）做了严格跨被试评估，并附加跨数据集验证：
 
 \begin{enumerate}
@@ -194,7 +194,7 @@ CBraMod 期望的 19 通道 @ 200 Hz
   存在可跨被试泛化的微弱群体级结构，与痴呆症（0.59）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成对照，进一步界定"区分度不足"并非所有疾病任务的共性，而是疾病特异性状。
 \end{enumerate}
 
-我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十四类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
+我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十五类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
 SOTA；（2）\textbf{冻结特征探针是廉价而可靠的跨任务评估手段}，能在消费级
 Apple Silicon
 笔记本上于数分钟内给出可信数字；（3）\textbf{任务越稀有、越不平衡（如癫痫），越暴露冻结探针在跨被试泛化上的边界}，该边界在跨数据集验证中系统性出现（数据集内
@@ -217,7 +217,7 @@ JSON 结果开源存档，可精确复现。
 领域以求解此题：LaBraM、BIOT、EEGformer、CBraMod 等在大规模 EEG
 语料上自监督预训练，再下游微调。更强的叙事认为：\textbf{一个骨干网络同时服务多种异构范式与多种疾病诊断}，应优于单任务微调，因为辅助任务能正则化表征、让大量（多数无标注的）异构记录时间变得有用。
 
-本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十四类公开数据集、二十四种任务上加跨数据集验证来评估同一
+本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十五类公开数据集、二十五种任务上加跨数据集验证来评估同一
 CBraMod 骨干，重点关注三个问题：
 
 \begin{itemize}
@@ -246,7 +246,7 @@ CBraMod 骨干，重点关注三个问题：
   的通用映射，最近电极三维空间广播兼容任意导联；float16 + 内存映射 +
   "先计数/上限后物化"的内存安全设计，使 16 GB 内存机器可处理全量数据。
 \item
-  \textbf{跨二十四类数据集、二十四种任务的实测评估 + 跨数据集验证}：MI 4
+  \textbf{跨二十五类数据集、二十五种任务的实测评估 + 跨数据集验证}：MI 4
   分类 59.1\%、睡眠 5 分类 60 被试（夜间 84.4\%、白天 76.2\%、混合
   79.0\%）、癫痫二分类 CHB-MIT 12→21 含发作被试 LOSO（全库 AUC
   0.719/0.739、平衡准确率 0.644/0.669）且在第二个独立癫痫语料 Siena
@@ -481,6 +481,10 @@ OpenNeuro ds007609（特质焦虑静息态） & 51（闭眼静息，低特质 64
 OpenNeuro ds008896（CLN3 巴滕病） & 95（CLN3 患儿 32 / 健康 63；4 s
 已有分段，每段切 4×1 s 窗，共 20,384 窗） & 19（原生 19 导 10-20） & 200
 Hz（原生） & CLN3 vs 健康 2 分类（1 s 分段窗） & 跨被试 5 折（分组） \\
+OpenNeuro ds007020（PD 死亡转归静息态） & 94（存活 72 / 死亡 22，10,724
+/ 3,950 窗；\textasciitilde4.7 min/被试） & 63→19（Pz 由 CPz/POz
+均值合成） & 500→200 Hz & PD 患者死亡转归 2 分类（1 s 静息态窗） &
+跨被试 5 折（分组） \\
 \end{longtable}
 }
 
@@ -583,6 +587,12 @@ CLN3 巴滕病 2 分类（ds008896, 95 被试, 1 s 分段窗） & 平衡准确�
 文献为儿童罕见病小样本 ERP/频谱研究，静息态跨被试判别报告稀缺 & 随机 0.5
 / 多数类 \ensuremath{\approx}0.66 & \textbf{强正向（需谨慎）：三方案均远超随机，从零 CNN
 最高------但患儿/对照采集与发育混杂，数值可能部分来自非诊断信号} \\
+PD 死亡转归 2 分类（ds007020, 94 被试, 1 s 静息态窗） & 平衡准确率 &
+0.510（冻结探针）/ 0.536（EEGNet 从零）/ \textbf{0.627}（微调） & 文献为
+PD 队列临床随访研究（EEG 与生存期的群体统计相关），静息态 EEG
+跨被试死亡预测报告稀缺 & 随机 0.5 / 多数类 \ensuremath{\approx}0.766（按被试 72/94） &
+\textbf{弱正向：微调平衡 0.627 显著超随机，但 plain 0.743
+未超被试级多数类 0.766------预后信号真实但被类先验部分掩盖} \\
 \end{longtable}
 }
 
@@ -1686,14 +1696,70 @@ disease，ds008896）：罕见儿科神经退行性疾病的强正向}\label{ucl
 EEG
 的可分性高度依赖数据集自身的对照组构建与采集一致性，而非骨干对"儿科"这一类别有统一优势。
 
+\subsubsection{（V）PD
+患者死亡转归预测（ds007020）：从疾病诊断到预后结局的第四种输出类型}\label{vpd-ux60a3ux8005ux6b7bux4ea1ux8f6cux5f52ux9884ux6d4bds007020ux4eceux75beux75c5ux8bcaux65adux5230ux9884ux540eux7ed3ux5c40ux7684ux7b2cux56dbux79cdux8f93ux51faux7c7bux578b}
+
+\textbf{数据与任务。}
+前文所有疾病任务的目标都是\textbf{诊断状态}（有病/无病、疾病亚型、治疗状态）；本节接入一类全新的输出类型------\textbf{预后结局}：OpenNeuro
+ds007020 对 94 名帕金森病患者各采集约 4.7 分钟静息态 EEG（500 Hz
+BrainVision，63 导采集帽含 CapTrak 电极坐标），\texttt{participants.tsv}
+附带\textbf{生存状态}字段（随访结局：存活 72 / 死亡 22）。预处理保留 19
+个 10-20 目标导（该 63 导蒙太奇缺少 Pz，以 CPz 与 POz 的均值合成，其余
+18 导直接映射），带通 0.5--45 Hz、降采样 200 Hz、每被试切最多 300 个 1 s
+窗、逐窗 z 分数，共 \textbf{14,674 窗（存活 10,724 / 死亡
+3,950）}。任务为\textbf{死亡转归 2 分类}（死亡=1），跨被试分组 5
+折，同一被试的窗不跨折。
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 准确率 & 随机/多数类
+& 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.510 ± 0.048 & 0.682 ± 0.051 & 0.5 / \ensuremath{\approx}0.766 & plain
+表面高但几乎全部来自大类：死亡类召回仅 0.02--0.24，平衡准确率贴随机 \\
+EEGNetv4 从零训练（同协议） & 0.536 ± 0.045 & 0.613 ± 0.072 & 0.5 /
+\ensuremath{\approx}0.766 & 平衡略超随机（折间 0.47--0.59），死亡类召回最高 0.59 \\
+CBraMod 有监督微调（20 epoch，同协议） & \textbf{0.627 ± 0.069} &
+\textbf{0.743 ± 0.050} & 0.5 / \ensuremath{\approx}0.766 & 三方案唯一显著超随机者，微调
++11.7 pt（vs 探针） \\
+\end{longtable}
+}
+
+\textbf{弱正向：预后信号真实存在，但 plain 准确率被类先验掩盖。}
+这是全文\textbf{首个生存结局任务}，三种解读层次必须分开：（1）以平衡准确率衡量，微调
+0.627 显著高于随机（0.5），且明显高于冻结探针（0.510）与从零
+EEGNet（0.536）------静息态 EEG
+中确实存在与随访期内死亡相关的、需端到端学习才能提取的电生理特征，与文献"PD
+患者 EEG 慢化/减幅与不良预后相关"的群体级观察一致；（2）以 plain
+准确率衡量，微调 0.743 \textbf{未超}按被试的多数类基线 0.766（72/94
+存活）------在 72:22 的类不平衡下，单纯预测"全部存活"即可达到
+0.766，因此 plain
+数字不能作为预后能力的证据；（3）冻结探针再次呈现"贴随机"的模式（死亡类召回最低仅
+0.022），说明固定功率谱描述子对这类弱预后信号的提取能力有限，与帕金森诊断任务（ds002778/ds003490）的探针负结果一致。综合判定：\textbf{弱正向，依赖端到端学习，且必须以平衡准确率为准}。
+
+\textbf{与前文 PD 任务的对照与输出类型维度。} 同为 PD 人群，疾病诊断（PD
+vs 对照，三语料）为一致负结果、药物 ON/OFF
+被试内强正向而跨被试随机，而\textbf{死亡转归在本语料内弱正向}------三者共同刻画：PD
+的头皮 EEG
+缺乏跨被试一致的疾病/状态判别结构，但\textbf{个体间预后差异}（可能反映疾病进展阶段的整体脑功能水平）留有可端到端提取的信号。它把骨干的输出类型从"诊断/状态/维度得分"扩展到第四类\textbf{纵向结局}，也再次印证类不平衡场景下"平衡准确率优先于
+plain 准确率"的评估纪律。
+
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \subsection{5. 讨论}\label{5-ux8ba8ux8bba}
 
 \textbf{统一的正面证据。}
-同一骨干在二十四类异构输入、二十四种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
-SOTA。一套预处理流水线 +
-冻结探针足以支撑多数据集多任务的快速评估。抽动症/ADHD 儿童 4 分类（432
+同一骨干在二十五类异构输入、二十五种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
+SOTA。PD 患者死亡转归预测（ds007020，94
+被试）把输出类型从"诊断状态"扩展到\textbf{纵向预后结局}：微调平衡准确率
+0.627 显著超随机，而冻结探针贴随机（0.510）、plain
+准确率不超被试级多数类 0.766------再次印证"端到端 \textgreater{}
+冻结探针"的梯度与"类不平衡下必须以平衡准确率为准"的评估纪律。一套预处理流水线
++ 冻结探针足以支撑多数据集多任务的快速评估。抽动症/ADHD 儿童 4 分类（432
 名儿童、31,104
 个静息态试验）进一步把疾病谱扩展到儿童神经发育障碍：三方案全部远超随机（0.456--0.486），微调
 \textgreater{} 探针 \textgreater{} 从零
@@ -1785,7 +1851,7 @@ EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds00400
 \subsection{7. 结论}\label{7-ux7ed3ux8bba}
 
 我们交付了一套\textbf{可复现、内存安全、CPU/消费级 GPU
-可行}的统一多数据集预处理流水线，并在其上跨二十四类公开数据集、二十四种任务（含跨数据集验证）做了严格跨被试评估：运动想象
+可行}的统一多数据集预处理流水线，并在其上跨二十五类公开数据集、二十五种任务（含跨数据集验证）做了严格跨被试评估：运动想象
 59.1\%（109 被试）、睡眠分期 60 被试（夜间 84.4\% 达 SOTA、白天
 76.2\%、混合 79.0\%，跨队列迁移不对称 46.4\%/76.8\%）、癫痫检测 CHB-MIT
 12→21 含发作被试 LOSO（全库 AUC 0.719/0.739、平衡准确率
@@ -1822,7 +1888,12 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
 0.478±0.034}，全部远超随机 0.25，微调 \textgreater{} 探针 \textgreater{}
 从零，但均未超按试验多数类 0.296，且 TDC 最易分（召回 0.55--0.66）而 TS
 组最难（0.32--0.44）------\textbf{弱正向，首度把 Tourette
-综合征纳入多任务骨干}）。标准范式达标、稀有范式受限、跨队列/跨数据集域敏感的分化结论，界定了"一个基础模型服务多种输入与多任务输出"当前的真实能力边界；微调对痴呆/酒精有效但对帕金森无效的对照，进一步说明增益取决于任务内在可分性而非方案本身，而抑郁案例表明\textbf{标签的临床保真度本身即可分性天花板}。这些结果为后续更多疾病数据集接入、更精细标记（如运动分期/药物状态）、类不平衡处理与域对齐提供了明确的工程路线。全部代码、预处理产物与逐折结果开源存档。
+综合征纳入多任务骨干}）、PD 患者死亡转归预测（ds007020，94 名 PD
+被试随访结局：存活 72/死亡 22，14,674 个 1 s 静息态窗，微调平衡准确率
+\textbf{0.627±0.069} 显著超随机、冻结探针 0.510 贴随机、plain 0.743
+未超被试级多数类 0.766------\textbf{弱正向，首个纵向预后结局任务，微调
++11.7 pt
+于探针}）。标准范式达标、稀有范式受限、跨队列/跨数据集域敏感的分化结论，界定了"一个基础模型服务多种输入与多任务输出"当前的真实能力边界；微调对痴呆/酒精有效但对帕金森无效的对照，进一步说明增益取决于任务内在可分性而非方案本身，而抑郁案例表明\textbf{标签的临床保真度本身即可分性天花板}。这些结果为后续更多疾病数据集接入、更精细标记（如运动分期/药物状态）、类不平衡处理与域对齐提供了明确的工程路线。全部代码、预处理产物与逐折结果开源存档。
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
@@ -1929,6 +2000,11 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   OpenNeuro ds008896: Resting-state EEG in CLN3 (juvenile Batten)
   disease vs healthy volunteers (32 CLN3 / 63 HV). OpenNeuro.（CC0，95
   名被试，19 导 10-20，童少年期）
+\item
+  OpenNeuro ds007020: Resting-state EEG and survival in
+  Parkinson\textquotesingle s disease (94 PD patients, survival\_status
+  living 72 / deceased 22). OpenNeuro.（CC0，94 名被试，63 导 @ 500
+  Hz，\textasciitilde4.7 min 静息态随访语料）
 \end{enumerate}
 
 \begin{quote}
@@ -2054,6 +2130,14 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   \texttt{python3\ src/probe\_cln3.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ cln3\_probe}、从零对照
   \texttt{python3\ src/baseline\_eegnet\_cln3.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-tag\ eegnet\_cln3}、微调
   \texttt{python3\ src/finetune\_cln3.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ cln3\_finetune}
+\item
+  PD 死亡转归（OpenNeuro ds007020，94 名 PD 患者，63→19 导 @ 500
+  Hz，Pz=mean(CPz,POz) 合成，\textasciitilde4.7 min 静息态）：流式预处理
+  \texttt{python3\ src/preprocess\_mortality.py\ -\/-workers\ 2}→
+  冻结探针
+  \texttt{python3\ src/probe\_mortality.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ mortality\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_mortality.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_mortality}、微调
+  \texttt{python3\ src/finetune\_mortality.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ mortality\_finetune}
 \item
   结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune,autism\_probe,eegnet\_autism,ft\_autism,sleepdep\_probe,eegnet\_sleepdep,ft\_sleepdep,levodopa\_probe,eegnet\_levodopa,ft\_levodopa,psychosis\_probe,eegnet\_psychosis,psychosis\_finetune,anxiety\_probe,eegnet\_anxiety,anxiety\_finetune,cln3\_probe,eegnet\_cln3,cln3\_finetune\}.json}
 \end{itemize}
