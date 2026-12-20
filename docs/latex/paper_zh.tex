@@ -115,7 +115,7 @@ CBraMod）被寄予厚望：一个预训练骨干网络应当能在多种异构 
 CBraMod 期望的 19 通道 @ 200 Hz
 格式，并实现"最近电极三维空间广播"以兼容任意导联（双极导联、2
 通道睡眠、23
-通道癫痫均可）。在该流水线上，我们跨十六类公开数据集、十六种任务（分类 +
+通道癫痫均可）。在该流水线上，我们跨十八类公开数据集、十八种任务（分类 +
 连续回归）做了严格跨被试评估，并附加跨数据集验证：
 
 \begin{enumerate}
@@ -190,7 +190,7 @@ CBraMod 期望的 19 通道 @ 200 Hz
   存在可跨被试泛化的微弱群体级结构，与痴呆症（0.59）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成对照，进一步界定"区分度不足"并非所有疾病任务的共性，而是疾病特异性状。
 \end{enumerate}
 
-我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费十六类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
+我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费十八类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
 SOTA；（2）\textbf{冻结特征探针是廉价而可靠的跨任务评估手段}，能在消费级
 Apple Silicon
 笔记本上于数分钟内给出可信数字；（3）\textbf{任务越稀有、越不平衡（如癫痫），越暴露冻结探针在跨被试泛化上的边界}，该边界在跨数据集验证中系统性出现（数据集内
@@ -213,7 +213,7 @@ JSON 结果开源存档，可精确复现。
 领域以求解此题：LaBraM、BIOT、EEGformer、CBraMod 等在大规模 EEG
 语料上自监督预训练，再下游微调。更强的叙事认为：\textbf{一个骨干网络同时服务多种异构范式与多种疾病诊断}，应优于单任务微调，因为辅助任务能正则化表征、让大量（多数无标注的）异构记录时间变得有用。
 
-本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在十六类公开数据集、十六种任务上加跨数据集验证来评估同一
+本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在十八类公开数据集、十八种任务上加跨数据集验证来评估同一
 CBraMod 骨干，重点关注三个问题：
 
 \begin{itemize}
@@ -242,7 +242,7 @@ CBraMod 骨干，重点关注三个问题：
   的通用映射，最近电极三维空间广播兼容任意导联；float16 + 内存映射 +
   "先计数/上限后物化"的内存安全设计，使 16 GB 内存机器可处理全量数据。
 \item
-  \textbf{跨十六类数据集、十六种任务的实测评估 + 跨数据集验证}：MI 4
+  \textbf{跨十八类数据集、十八种任务的实测评估 + 跨数据集验证}：MI 4
   分类 59.1\%、睡眠 5 分类 60 被试（夜间 84.4\%、白天 76.2\%、混合
   79.0\%）、癫痫二分类 CHB-MIT 12→21 含发作被试 LOSO（全库 AUC
   0.719/0.739、平衡准确率 0.644/0.669）且在第二个独立癫痫语料 Siena
@@ -453,6 +453,9 @@ UCI EEG Database（酒精） & 122（酗酒 77 / 对照 45） & 64→19 & 256→
 Zenodo 24131370（TS/ADHD 儿童静息态） & 432（抽动症 100 / ADHD 114 /
 共病 90 / 对照 128） & 32→19 & 128→200 Hz & 抽动症/ADHD/共病/对照 4
 分类（1.25 s 试验） & 跨被试 5 折（分组） \\
+OpenNeuro ds009198（COVID-19 幸存者静息态） & 173（COVID 恢复者 87 /
+对照 86） & 19→19 & 200→200 Hz & COVID-19 后遗症 2 分类（1 s 静息态窗）
+& 跨被试 5 折（分组） \\
 \end{longtable}
 }
 
@@ -518,6 +521,11 @@ AUC & 0.572 / 0.680（MLP）；0.571 / 0.622（LR） & --- & 随机 0.5 /
 \textbf{0.478}（微调） & 文献多为被试内/波形级分类，跨被试报告稀缺 &
 随机 0.25 / 按试验多数类 0.296 & \textbf{弱正向：全部远超随机，微调
 \textgreater{} 探针 \textgreater{} 从零 CNN，但均未超按试验多数类} \\
+COVID-19 后遗症 2 分类（ds009198, 173 被试，1 s 静息态窗） & 平衡准确率
+& 0.522（冻结探针）/ 0.555（EEGNet 从零）/ 0.544（微调） &
+文献多为症状自评/急性期，静息态 EEG 跨被试报告稀缺 & 随机 0.5 / 多数类
+\ensuremath{\approx}0.50 & \textbf{负结果：三方案均\ensuremath{\approx}随机，静息态 EEG
+无稳定跨被试判别结构} \\
 \end{longtable}
 }
 
@@ -1298,12 +1306,51 @@ EEGNetv4 从零训练（同协议） & 0.459 ± 0.016 & 0.460 ± 0.017 & 0.25 /
 Hjorth/带功率 +
 SVM），跨被试分组协议下未见公开对照，故结果列为本工作的独立基线。这一案例还完成了"多任务输出"在疾病谱上的又一次扩展------从成瘾（酒精）、神经退行（痴呆/帕金森）、精神分裂、脑外伤到儿童发育障碍（抽动症/ADHD）。
 
+\paragraph{（O）COVID-19 后遗症二分类（ds009198，173 被试，1 s
+静息态窗，冻结探针 + 从零对照 +
+微调）}\label{ocovid-19-ux540eux9057ux75c7ux4e8cux5206ux7c7bds009198173-ux88abux8bd51-s-ux9759ux606fux6001ux7a97ux51bbux7ed3ux63a2ux9488--ux4eceux96f6ux5bf9ux7167--ux5faeux8c03}
+
+为检验"感染类/长期后遗症"诊断能否在同一骨干上落地，我们接入
+\textbf{OpenNeuro ds009198}（COVID-19 幸存者 vs 对照的闭眼静息态
+EEG，CC0 许可，173 名被试：COVID 恢复者 87 / 对照 86，通道 19→19、200 Hz
+原生采样、每被试约 777 个 1 s 窗，共 134,442 窗）。按分组 5
+折（跨被试不重叠）评估，三方案对照：
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 准确率 & 随机/多数类
+& 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.522 ± 0.021 & 0.513 ± 0.021 & 随机 0.5 / 多数类 \ensuremath{\approx}0.50
+& 各折召回在两类间大幅摆动（0.41--0.71） \\
+EEGNetv4 从零训练（同协议） & 0.555 ± 0.030 & 0.548 ± 0.030 & 随机 0.5 /
+多数类 \ensuremath{\approx}0.50 & 略高于冻结探针但仍贴随机 \\
+CBraMod 有监督微调（20 epoch，同协议） & 0.544 ± 0.023 & 0.538 ± 0.018 &
+随机 0.5 / 多数类 \ensuremath{\approx}0.50 & 与从零基本持平，无增益 \\
+\end{longtable}
+}
+
+\textbf{负结果：静息态头皮 EEG 在当前语料与跨被试协议下不承载稳定的
+COVID-19 感染史判别结构。} 三方案平衡准确率落在 0.52--0.56，仅略高于随机
+0.5，从零
+CNN（0.555）与微调（0.544）均未显著越过探针（0.522），逐折召回在两类间剧烈摆动（一折把对照召回压到
+0.41、另一折把 COVID 拉高到
+0.71），说明模型学到的更多是被试级噪声而非可泛化的群体差异。这一结果与"后遗症症状异质性
++
+感染严重度、时间跨度、纳排标准不统一"的临床观察一致，也与酒精/抽动症（样本量大、中等可分→微调
+\textgreater{} 探针）形成对照：\textbf{当任务本身在 1 s
+静息态窗尺度上缺乏跨个体一致的判别结构时，任何方案（含微调）都无法凭空造出信号}。它把疾病谱补齐到"感染后长期症状"一类，并再次印证本文的主线------任务内在可分性是增益的首要决定因素。
+
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \subsection{5. 讨论}\label{5-ux8ba8ux8bba}
 
 \textbf{统一的正面证据。}
-同一骨干在十六类异构输入、十六种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
+同一骨干在十八类异构输入、十八种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
 SOTA。一套预处理流水线 +
 冻结探针足以支撑多数据集多任务的快速评估。抽动症/ADHD 儿童 4 分类（432
 名儿童、31,104
@@ -1335,7 +1382,11 @@ EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds00400
 的 SCID 二分类（0.532/0.443，两种分类器都不可分）中，"对照组"是 BDI
 19--29 的高自评亚临床个体，其自评严重度与 MDD
 组几乎完全重叠------任务标签的临床保真度（结构访谈 vs
-自评）本身限定了可分性天花板，这一教训在临床部署中（筛查量表与诊断访谈常被混用）尤其重要。这一组正/负对照强化了结论：\textbf{任务可分性（而非模型能力）是冻结/微调增益的首要决定因素，而跨被试泛化需要信号本身具有跨个体一致性，且标签需具备临床有效性}。
+自评）本身限定了可分性天花板，这一教训在临床部署中（筛查量表与诊断访谈常被混用）尤其重要。COVID-19
+后遗症（ds009198，173 被试，三方案 0.522--0.555
+均\ensuremath{\approx}随机）则补充了第二类"标签明确但信号不承载"的负例：感染史标签无疑义，但症状异质性
++ 感染时间/严重度混杂使 1 s
+静息态窗不具跨个体判别结构------\textbf{信号可分性与标签保真度是两个独立的可分性约束，任一缺失都会让微调增益归零}。这一组正/负对照强化了结论：\textbf{任务可分性（而非模型能力）是冻结/微调增益的首要决定因素，而跨被试泛化需要信号本身具有跨个体一致性，且标签需具备临床有效性}。
 
 \textbf{工程经济性。} 全部实验在消费级 Apple Silicon
 笔记本（MPS）上完成：全量睡眠/癫痫预处理与冻结探针均在数分钟内出结果；12
@@ -1385,7 +1436,7 @@ EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds00400
 \subsection{7. 结论}\label{7-ux7ed3ux8bba}
 
 我们交付了一套\textbf{可复现、内存安全、CPU/消费级 GPU
-可行}的统一多数据集预处理流水线，并在其上跨十六类公开数据集、十六种任务（含跨数据集验证）做了严格跨被试评估：运动想象
+可行}的统一多数据集预处理流水线，并在其上跨十八类公开数据集、十八种任务（含跨数据集验证）做了严格跨被试评估：运动想象
 59.1\%（109 被试）、睡眠分期 60 被试（夜间 84.4\% 达 SOTA、白天
 76.2\%、混合 79.0\%，跨队列迁移不对称 46.4\%/76.8\%）、癫痫检测 CHB-MIT
 12→21 含发作被试 LOSO（全库 AUC 0.719/0.739、平衡准确率
@@ -1503,6 +1554,9 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   Bange, M., et al. TS/ADHD EEG: Resting-state EEG of children with
   Tourette syndrome, ADHD, comorbidity, and typically developing
   controls. Zenodo, 2024.（24131370）
+\item
+  OpenNeuro ds009198: COVID-19 survivors vs controls resting-state EEG.
+  OpenNeuro.（CC0，173 名被试）
 \end{enumerate}
 
 \begin{quote}
@@ -1578,7 +1632,14 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   \texttt{python3\ src/baseline\_eegnet\_tsadhd.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_tsadhd}、微调
   \texttt{python3\ src/finetune\_tsadhd.py\ -\/-folds\ 5\ -\/-epochs\ 15\ -\/-tag\ tsadhd\_finetune}
 \item
-  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune\}.json}
+  COVID-19 后遗症（OpenNeuro ds009198，COVID 幸存者 vs 对照静息态，173
+  名被试）：\texttt{python3\ scripts/dl\_ds009198.py\ -\/-workers\ 4}（S3
+  范围续传）→ \texttt{python3\ src/preprocess\_covid.py} → 冻结探针
+  \texttt{python3\ src/probe\_covid.py\ -\/-folds\ 5\ -\/-bs\ 256\ -\/-tag\ covid\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_covid.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-max-steps\ 500\ -\/-tag\ eegnet\_covid}、微调
+  \texttt{python3\ src/finetune\_covid.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ covid\_finetune}
+\item
+  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune\}.json}
 \end{itemize}
 
 \end{document}

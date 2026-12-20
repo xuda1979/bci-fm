@@ -40,6 +40,7 @@ def fig_htl():
         ("PD ds008875(234)", 0.594, 0.659, "parkinson875_probe.json"),
         ("呼吸暂停(25)", 0.497, 0.706, "apnea_probe.json"),
         ("认知负荷(36)", 0.572, 0.747, "cogload_probe.json"),
+        ("COVID-19后遗症(173)", 0.522, 0.511, "covid_probe.json"),
         ("酒精成瘾(122)", 0.631, 0.636, "uci_eeg_probe.json"),
         ("抽动症/ADHD(432)", 0.469, 0.296, "tsadhd_probe.json"),
     ]
@@ -107,6 +108,7 @@ def fig_head2head():
         ("癫痫 LOSO\n2类", 0.729, 0.669, "平衡准确率"),
         ("酒精成瘾\n2类", 0.705, 0.672, "准确率"),
         ("抽动症/ADHD\n4类", 0.459, 0.469, "平衡准确率"),
+        ("COVID-19后遗症\n2类", 0.555, 0.522, "平衡准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
