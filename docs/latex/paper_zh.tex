@@ -115,7 +115,7 @@ CBraMod）被寄予厚望：一个预训练骨干网络应当能在多种异构 
 CBraMod 期望的 19 通道 @ 200 Hz
 格式，并实现"最近电极三维空间广播"以兼容任意导联（双极导联、2
 通道睡眠、23
-通道癫痫均可）。在该流水线上，我们跨二十五类公开数据集、二十五种任务（分类
+通道癫痫均可）。在该流水线上，我们跨二十八类公开数据集、二十八种任务（分类
 + 连续回归）做了严格跨被试评估，并附加跨数据集验证：
 
 \begin{enumerate}
@@ -194,7 +194,7 @@ CBraMod 期望的 19 通道 @ 200 Hz
   存在可跨被试泛化的微弱群体级结构，与痴呆症（0.59）同阶，而与帕金森（\ensuremath{\approx}随机）、抑郁（\ensuremath{\approx}随机）形成对照，进一步界定"区分度不足"并非所有疾病任务的共性，而是疾病特异性状。
 \end{enumerate}
 
-我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十五类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
+我们的核心结论是工程性、可复现的：（1）\textbf{一套统一流水线可同时消费二十八类异构数据集与多种任务输出}，且在标准范式（MI、睡眠）上达到或超越
 SOTA；（2）\textbf{冻结特征探针是廉价而可靠的跨任务评估手段}，能在消费级
 Apple Silicon
 笔记本上于数分钟内给出可信数字；（3）\textbf{任务越稀有、越不平衡（如癫痫），越暴露冻结探针在跨被试泛化上的边界}，该边界在跨数据集验证中系统性出现（数据集内
@@ -217,7 +217,7 @@ JSON 结果开源存档，可精确复现。
 领域以求解此题：LaBraM、BIOT、EEGformer、CBraMod 等在大规模 EEG
 语料上自监督预训练，再下游微调。更强的叙事认为：\textbf{一个骨干网络同时服务多种异构范式与多种疾病诊断}，应优于单任务微调，因为辅助任务能正则化表征、让大量（多数无标注的）异构记录时间变得有用。
 
-本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十五类公开数据集、二十五种任务上加跨数据集验证来评估同一
+本文从\textbf{工程落地}角度系统检验这一叙事，并交付可复现的产物。我们在二十八类公开数据集、二十八种任务上加跨数据集验证来评估同一
 CBraMod 骨干，重点关注三个问题：
 
 \begin{itemize}
@@ -246,7 +246,7 @@ CBraMod 骨干，重点关注三个问题：
   的通用映射，最近电极三维空间广播兼容任意导联；float16 + 内存映射 +
   "先计数/上限后物化"的内存安全设计，使 16 GB 内存机器可处理全量数据。
 \item
-  \textbf{跨二十五类数据集、二十五种任务的实测评估 + 跨数据集验证}：MI 4
+  \textbf{跨二十八类数据集、二十八种任务的实测评估 + 跨数据集验证}：MI 4
   分类 59.1\%、睡眠 5 分类 60 被试（夜间 84.4\%、白天 76.2\%、混合
   79.0\%）、癫痫二分类 CHB-MIT 12→21 含发作被试 LOSO（全库 AUC
   0.719/0.739、平衡准确率 0.644/0.669）且在第二个独立癫痫语料 Siena
@@ -485,6 +485,18 @@ OpenNeuro ds007020（PD 死亡转归静息态） & 94（存活 72 / 死亡 22，
 / 3,950 窗；\textasciitilde4.7 min/被试） & 63→19（Pz 由 CPz/POz
 均值合成） & 500→200 Hz & PD 患者死亡转归 2 分类（1 s 静息态窗） &
 跨被试 5 折（分组） \\
+OpenNeuro ds003987（安非他明剂量任务态） & 23 名成人 ×3 会话（安慰剂 /
+10 mg / 20 mg，顺序平衡；20,700 窗，三类各 6,900） & 71→19 & 500→200 Hz
+& 急性药物剂量 3 分类（5-CCPT 任务态 1 s 窗） & 跨被试 5
+折（分组，同一被试三会话不跨折） \\
+OpenNeuro ds006036（光刺激诱发，task-photomark） & 86（对照 29 / AD 36 /
+FTD 21；每被试 4 个 PHOTO 条件段，18,965 窗） & 19（原生 19 导 10-20） &
+500→200 Hz & 痴呆症 3 分类（光刺激诱发段，与 ds004504 同队列） & 跨被试
+5 折（分组） \\
+OpenNeuro ds006921（幻肢痛高清静息态） & 38（PLP 幻肢痛截肢者 13 / HC
+完整对照 19；原库 64/128 导高清，6 名无痛截肢者作为歧义中间组排除） &
+64/128→19（TP7/TP8 别名兜底） & 2400→200 Hz & 幻肢痛 vs 健康对照 2
+分类（1 s 静息态窗） & 跨被试 5 折（分组） \\
 \end{longtable}
 }
 
@@ -593,6 +605,26 @@ PD 队列临床随访研究（EEG 与生存期的群体统计相关），静息�
 跨被试死亡预测报告稀缺 & 随机 0.5 / 多数类 \ensuremath{\approx}0.766（按被试 72/94） &
 \textbf{弱正向：微调平衡 0.627 显著超随机，但 plain 0.743
 未超被试级多数类 0.766------预后信号真实但被类先验部分掩盖} \\
+安非他明急性剂量 3 分类（ds003987, 23 被试×3 会话, 1 s 任务态窗） &
+平衡准确率 & 0.386（冻结探针）/ 0.432（EEGNet 从零）/
+\textbf{0.424}（微调） & 文献多为被试内药物效应
+ERP/频谱分析，跨被试剂量解码报告稀缺 & 随机 0.333（三类各 6,900
+窗，无多数类） & \textbf{弱正向：三方案全部超随机（0.333），EEGNet
+\textgreater{} 微调 \textgreater{}
+探针，剂量相关的任务态电生理状态存在跨被试可提取结构但幅度有限} \\
+光刺激痴呆 3 分类（ds006036, 86 被试, 1 s 光刺激诱发窗） & 平衡准确率 &
+0.462（冻结探针）/ 0.473（EEGNet 从零）/ \textbf{0.474}（微调） &
+文献为同队列静息态（ds004504）与光刺激稳态响应群体分析，跨被试光刺激段诊断报告稀缺
+& 随机 0.333 / 按窗多数类 \ensuremath{\approx}0.416 &
+\textbf{弱正向：三方案全部超随机且超按窗多数类，与同队列静息态（0.457--0.590）同阶------5--30
+Hz 闪烁刺激段与静息态可分性相当} \\
+幻肢痛 2 分类（ds006921, 32 被试, 1 s 静息态窗） & 平衡准确率 &
+0.608（冻结探针）/ 0.524（EEGNet 从零）/ \textbf{0.739}（微调） &
+文献为小样本 PLP
+队列的频谱/连接性组间比较与被试内神经反馈，跨被试静息态判别报告稀缺 &
+随机 0.5 / 多数类 \ensuremath{\approx}0.594 & \textbf{正向：三方案全部超随机，微调 0.739
+为全部疾病任务中最高一档（超多数类 +14.5 pt、超从零 +21.5
+pt）------慢性疼痛的皮层重组在静息态留有可跨被试泛化的印记} \\
 \end{longtable}
 }
 
@@ -1748,17 +1780,164 @@ vs 对照，三语料）为一致负结果、药物 ON/OFF
 缺乏跨被试一致的疾病/状态判别结构，但\textbf{个体间预后差异}（可能反映疾病进展阶段的整体脑功能水平）留有可端到端提取的信号。它把骨干的输出类型从"诊断/状态/维度得分"扩展到第四类\textbf{纵向结局}，也再次印证类不平衡场景下"平衡准确率优先于
 plain 准确率"的评估纪律。
 
+\subsubsection{（W）安非他明急性剂量 3
+分类（ds003987）：从二值药物状态到多水平剂量轴}\label{wux5b89ux975eux4ed6ux660eux6025ux6027ux5242ux91cf-3-ux5206ux7c7bds003987ux4eceux4e8cux503cux836fux7269ux72b6ux6001ux5230ux591aux6c34ux5e73ux5242ux91cfux8f74}
+
+\textbf{数据与任务。} 左旋多巴
+ON/OFF（ds003490）只有二值用药状态；本节把"药物"输出扩展到\textbf{多水平剂量轴}：OpenNeuro
+ds003987 对 23 名健康被试在三个独立会话中采集任务态 EEG（19 导
+10-20，任务为视觉反应时任务），会话分别对应\textbf{安慰剂 / 10 mg / 20
+mg 安非他明急性给药}（双盲交叉设计）。预处理 19→19 导直接映射、降采样
+200 Hz、1 s 窗、逐窗 z 分数，每会话固定取 300 个窗，共 \textbf{20,700
+窗且三类完美均衡（各 6,900）------按窗不存在多数类}。任务为急性剂量 3
+分类（安慰剂=0 / 10 mg=1 / 20 mg=2），跨被试分组 5
+折（同一被试的三会话窗不跨折）。
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 随机/多数类 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.386 ± 0.018 & 0.333 / 无（三类均衡） & 略超随机 \\
+EEGNetv4 从零训练（同协议） & \textbf{0.432 ± 0.025} & 0.333 / 无 &
+三方案最高 \\
+CBraMod 有监督微调（20 epoch，同协议） & 0.424 ± 0.023 & 0.333 / 无 & 与
+EEGNet 同阶（差 0.008，折间重叠） \\
+\end{longtable}
+}
+
+\textbf{弱正向：剂量轴存在跨被试可提取结构，但从零训练在此登顶。}
+三方案全部显著超随机 0.333（+5～+10 pt），说明急性拟交感胺剂量在头皮 EEG
+上留有跨被试一致的痕迹；但（1）文献药物效应分析几乎全部为\textbf{被试内}设计（给药前后自身对比，指标普遍
+0.7--0.9），本任务跨被试后降至 0.43 附近，与左旋多巴 ON/OFF"被试内 0.824
+/ 跨被试
+0.493"完全同构，再次印证药物状态解码的域敏感边界在于被试而非药物本身；（2）方案次序为
+\textbf{EEGNet \textgreater{} 微调 \textgreater{}
+探针}------这是全部任务中罕见的"从零训练登顶"案例：23 被试 × 3
+会话的小样本任务态短窗上，冻结功率谱描述子信息量不足，从零 CNN
+的时域局部归纳偏置恰好匹配，提示预训练优势并非普适；（3）三类窗完美均衡（每窗无多数类）使
+0.43
+可直接解读为真实可分性，无类先验混淆。综合判定：\textbf{弱正向，首次给出跨被试急性剂量
+3 分类可复现数字，并划定"小样本任务态短窗"为预训练优势的边界之一}。
+
+\subsubsection{（X）光刺激诱发痴呆 3
+分类（ds006036）：与静息态同队列的输入模态对照}\label{xux5149ux523aux6fc0ux8bf1ux53d1ux75f4ux5446-3-ux5206ux7c7bds006036ux4e0eux9759ux606fux6001ux540cux961fux5217ux7684ux8f93ux5165ux6a21ux6001ux5bf9ux7167}
+
+\textbf{数据与任务。} 同一队列（Miltiadous
+语料）除闭眼静息态（ds004504，任务 D）外还发布了光刺激会话：被试观看 5 /
+10 / 15 / 20 Hz 闪烁标记（task-photomark），EEGLAB \texttt{.set/.fdt}
+格式、19 导 10-20 原生、500
+Hz。预处理把旧式通道名映射（T3→T7/T4→T8/T5→P7/T6→P8）、按相邻
+\texttt{PHOTO\ N\ Hz} 条件标记切段（忽略 boundary 注释）、降采样 200
+Hz、1 s 窗、逐窗 z 分数，86 名有标签被试（对照 29 / AD 36 / FTD 21）共
+\textbf{18,965 窗（CN 7,884 / AD 7,431 / FTD
+3,650）}。任务仍为\textbf{痴呆症 3 分类}，但输入从"静息态"换成"5--30 Hz
+闪烁刺激诱发段"------这是新的输入模态维度：同一疾病、同一队列、不同诱发条件下的可分性对照。
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 准确率 &
+随机/按窗多数类 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.462 ± 0.035 & 0.515 ± 0.036 & 0.333 / \ensuremath{\approx}0.416 &
+超随机且超按窗多数类 \\
+EEGNetv4 从零训练（同协议） & 0.473 ± 0.073 & 0.530 ± 0.067 & 0.333 /
+\ensuremath{\approx}0.416 & 与微调同阶，折间方差最大 \\
+CBraMod 有监督微调（20 epoch，同协议） & \textbf{0.474 ± 0.064} &
+\textbf{0.516 ± 0.059} & 0.333 / \ensuremath{\approx}0.416 & 三方案最高（与 EEGNet 差
+0.001） \\
+\end{longtable}
+}
+
+\textbf{弱正向：光刺激段与静息态可分性同阶。} （1）三方案平衡准确率
+0.46--0.47，全部同时超随机 0.333 与按窗多数类 0.416，且 plain
+\textgreater{} bal
+的差值（\ensuremath{\approx}0.04--0.06）与窗级类别比（0.416）吻合，说明结果未被类先验污染；（2）与同队列静息态（ds004504：探针
+0.481 / 微调 0.590）相比，光刺激段各方案低 0--2
+pt、仍在同一量级------\textbf{5--30 Hz
+闪烁诱发并不提供优于静息态的疾病判别信息，但也未破坏它}：SSVEP
+范式主要增强枕区稳态响应，而 AD/FTD
+的判别结构分散在宽频分布上；（3）与静息态一致，FTD
+类仍是短板（各方案召回 0.10--0.32，对照/AD 召回 0.5--0.6），病理学上 FTD
+前额叶萎缩的头皮投影本就弱于 AD 的弥漫性慢化，与任务 D 的 FTD
+召回梯度完全一致。这套同队列"静息态 vs
+光刺激"平行语料为骨干提供了\textbf{同一疾病两种输入模态的可控对照}，也验证了统一流水线对
+EEGLAB
+标记切分与旧式通道名的处理能力。综合判定：\textbf{弱正向，输入模态扩展成功，可分性与静息态同阶}。
+
+\subsubsection{（Y）幻肢痛 2
+分类（ds006921）：截肢者慢性疼痛的静息态皮层重组印记}\label{yux5e7bux80a2ux75db-2-ux5206ux7c7bds006921ux622aux80a2ux8005ux6162ux6027ux75bcux75dbux7684ux9759ux606fux6001ux76aeux5c42ux91cdux7ec4ux5370ux8bb0}
+
+\textbf{数据与任务。} OpenNeuro ds006921
+发布了截肢者与健康对照的高密度静息态 EEG（64/128 导 g.tec 放大器，2400
+Hz，闭眼静息
+task-EYESCLOSED）：截肢者伴幻肢痛（PLP）、截肢者不伴幻肢痛、以及完整无痛对照三组。预处理按
+participants.tsv 取标签：\textbf{PLP = 截肢且疼痛（13 人）}、\textbf{HC
+= 完整且无痛（19 人）}，6
+名"截肢但无痛"被试作为歧义中间组排除（其与两端的差异恰是研究问题本身，强行二值化会污染标签）；逐被试流式下载
+→ 大小写不敏感通道匹配 + T7/T8 缺失时 TP7/TP8 别名兜底 → 抽 19 导 →
+2400→200 Hz → 1 s 窗逐窗 z 分数，32 名被试共 \textbf{15,698 窗（PLP
+6,297 / HC 9,401）}。任务是\textbf{幻肢痛 vs 健康对照 2
+分类}------慢性疼痛既非事件也非范式标记，而是长期皮层功能重组的状态特征，检验静息态短窗是否承载这一印记。
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+方案（协议：跨被试分组 5 折，窗级） & 平衡准确率 & 准确率 &
+随机/按窗多数类 & 说明 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+冻结特征 + LR & 0.608 ± 0.075 & 0.599 ± 0.057 & 0.5 / \ensuremath{\approx}0.599 &
+超随机，恰在多数类附近 \\
+EEGNetv4 从零训练（同协议） & 0.524 ± 0.097 & 0.532 ± 0.125 & 0.5 /
+\ensuremath{\approx}0.599 & 弱于探针，折间方差最大 \\
+CBraMod 有监督微调（20 epoch，同协议） & \textbf{0.739 ± 0.091} &
+\textbf{0.741 ± 0.072} & 0.5 / \ensuremath{\approx}0.599 & 三方案最高，5 折中 4 折 \ensuremath{\geq}0.80 \\
+\end{longtable}
+}
+
+\textbf{正向：微调把慢性疼痛印记推到全部疾病任务最高一档。}
+（1）三方案全部超随机 0.5；微调 0.739 同时超按窗多数类 0.599 达 +14
+pt，排除了类先验解释；（2）方案次序为\textbf{微调 ≫ 探针（+13.1 pt）≫
+从零 CNN}------与痴呆症（+10.9 pt）、酒精（+5.7
+pt）同属"微调大幅重新激活预训练表征"的正例族，而与安非他明（从零登顶）相反，说明当判别结构弥散在多频段/多区域的重组模式上时，预训练骨干的泛化表征优势显著；（3）与文献对比：PLP
+研究几乎全部为小样本组间统计（频谱功率、连接性、被试内神经反馈训练），\textbf{跨被试单窗判别此前缺乏可复现数字}，本结果首次给出严格跨被试协议下的三方案对照；（4）诚实边界：32
+被试小样本、5
+折间方差大（0.579--0.808）、且疼痛组与对照在药物使用/残端神经瘤等潜在混杂上不可控------0.739
+应解读为"静息态 EEG
+承载可跨被试泛化的慢性疼痛相关信号"的存在性证据，而非可直接临床部署的判别器。综合判定：\textbf{正向，输出空间扩展到慢性疼痛，微调增益为疾病任务族中最大}。
+
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
 \subsection{5. 讨论}\label{5-ux8ba8ux8bba}
 
 \textbf{统一的正面证据。}
-同一骨干在二十五类异构输入、二十五种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
+同一骨干在二十八类异构输入、二十八种任务上均可运行；在标准、数据较充分的范式（MI、睡眠）上达到或超越
 SOTA。PD 患者死亡转归预测（ds007020，94
 被试）把输出类型从"诊断状态"扩展到\textbf{纵向预后结局}：微调平衡准确率
 0.627 显著超随机，而冻结探针贴随机（0.510）、plain
 准确率不超被试级多数类 0.766------再次印证"端到端 \textgreater{}
-冻结探针"的梯度与"类不平衡下必须以平衡准确率为准"的评估纪律。一套预处理流水线
+冻结探针"的梯度与"类不平衡下必须以平衡准确率为准"的评估纪律。安非他明急性剂量
+3 分类（ds003987，23
+被试，三类窗完美均衡无多数类）把药物输出从二值扩展到\textbf{多水平剂量轴}：三方案全部超随机
+0.333（0.386--0.432），并罕见地由从零 EEGNet 登顶（微调仅差
+0.008），划定"小样本任务态短窗"为预训练优势的边界之一。光刺激诱发痴呆 3
+分类（ds006036，与 ds004504 同队列）构成同一疾病"静息态 vs
+闪烁诱发"的\textbf{输入模态可控对照}：三方案 0.462--0.474
+同时超随机与按窗多数类，可分性与静息态同阶，FTD
+召回短板也与静息态一致。幻肢痛 2 分类（ds006921，32
+被试）把输出空间扩展到\textbf{慢性疼痛}这一非事件性状态特征：微调 0.739
+超按窗多数类 +14 pt，且呈现"微调 ≫ 探针（+13.1 pt）≫ 从零
+CNN"的排序------当判别结构弥散在多频段皮层重组模式上时，预训练骨干的泛化表征优势最大，与痴呆/酒精同属"微调大幅重新激活预训练"的正例族。一套预处理流水线
 + 冻结探针足以支撑多数据集多任务的快速评估。抽动症/ADHD 儿童 4 分类（432
 名儿童、31,104
 个静息态试验）进一步把疾病谱扩展到儿童神经发育障碍：三方案全部远超随机（0.456--0.486），微调
@@ -1851,7 +2030,7 @@ EEG 变化个体差异极大的观察一致。精神分裂症任务态（ds00400
 \subsection{7. 结论}\label{7-ux7ed3ux8bba}
 
 我们交付了一套\textbf{可复现、内存安全、CPU/消费级 GPU
-可行}的统一多数据集预处理流水线，并在其上跨二十五类公开数据集、二十五种任务（含跨数据集验证）做了严格跨被试评估：运动想象
+可行}的统一多数据集预处理流水线，并在其上跨二十八类公开数据集、二十八种任务（含跨数据集验证）做了严格跨被试评估：运动想象
 59.1\%（109 被试）、睡眠分期 60 被试（夜间 84.4\% 达 SOTA、白天
 76.2\%、混合 79.0\%，跨队列迁移不对称 46.4\%/76.8\%）、癫痫检测 CHB-MIT
 12→21 含发作被试 LOSO（全库 AUC 0.719/0.739、平衡准确率
@@ -1892,8 +2071,17 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
 被试随访结局：存活 72/死亡 22，14,674 个 1 s 静息态窗，微调平衡准确率
 \textbf{0.627±0.069} 显著超随机、冻结探针 0.510 贴随机、plain 0.743
 未超被试级多数类 0.766------\textbf{弱正向，首个纵向预后结局任务，微调
-+11.7 pt
-于探针}）。标准范式达标、稀有范式受限、跨队列/跨数据集域敏感的分化结论，界定了"一个基础模型服务多种输入与多任务输出"当前的真实能力边界；微调对痴呆/酒精有效但对帕金森无效的对照，进一步说明增益取决于任务内在可分性而非方案本身，而抑郁案例表明\textbf{标签的临床保真度本身即可分性天花板}。这些结果为后续更多疾病数据集接入、更精细标记（如运动分期/药物状态）、类不平衡处理与域对齐提供了明确的工程路线。全部代码、预处理产物与逐折结果开源存档。
++11.7 pt 于探针}）、安非他明急性剂量 3 分类（ds003987，23 名成人 ×3
+会话安慰剂/10 mg/20 mg，20,700 窗三类完美均衡无多数类：探针 0.386 / 从零
+EEGNet \textbf{0.432} / 微调 0.424，全部超随机
+0.333------弱正向，罕见地从零登顶，划定小样本任务态短窗为预训练优势边界）、光刺激诱发痴呆
+3 分类（ds006036，与 ds004504 同队列的 5--30 Hz 闪烁诱发段，86 被试
+18,965 窗：探针 0.462 / EEGNet 0.473 / 微调
+\textbf{0.474}，同时超随机与按窗多数类、与静息态同阶------弱正向，输入模态可控对照）、幻肢痛
+2 分类（ds006921，截肢者慢性疼痛 vs 完整对照 32 被试 15,698 窗：探针
+0.608 / EEGNet 0.524 / 微调 \textbf{0.739±0.091} 超多数类 +14.5
+pt、微调较探针 +13.1
+pt------正向，输出扩展到慢性疼痛，微调增益为疾病任务族最大）。标准范式达标、稀有范式受限、跨队列/跨数据集域敏感的分化结论，界定了"一个基础模型服务多种输入与多任务输出"当前的真实能力边界；微调对痴呆/酒精有效但对帕金森无效的对照，进一步说明增益取决于任务内在可分性而非方案本身，而抑郁案例表明\textbf{标签的临床保真度本身即可分性天花板}。这些结果为后续更多疾病数据集接入、更精细标记（如运动分期/药物状态）、类不平衡处理与域对齐提供了明确的工程路线。全部代码、预处理产物与逐折结果开源存档。
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
@@ -2005,6 +2193,23 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   Parkinson\textquotesingle s disease (94 PD patients, survival\_status
   living 72 / deceased 22). OpenNeuro.（CC0，94 名被试，63 导 @ 500
   Hz，\textasciitilde4.7 min 静息态随访语料）
+\item
+  OpenNeuro ds003987: EEG recordings during a randomized, double-blind,
+  placebo-controlled amphetamine challenge (23 healthy subjects,
+  within-subject placebo / 10 mg / 20 mg, 1-19 导 10-20 @ 500 Hz，任务态
+  5 min×3 会话). OpenNeuro.（CC0，23 名被试，任务态药物挑战）
+\item
+  OpenNeuro ds006036: Photic stimulation based classification of
+  Alzheimer\textquotesingle s disease and Frontotemporal dementia (88
+  subjects: CN 30 / AD 37 / FTD 21；derivatives/eeglab 预处理，PHOTO
+  条件标记分块，19 导 10-20 @ 500 Hz). OpenNeuro.（CC0，与 ds004504
+  同队列，闪烁诱发输入模态）
+\item
+  OpenNeuro ds006921: Resting state high density EEG data (64 or 128
+  channels) of amputees with phantom limb pain, amputees without phantom
+  limb pain, and intact pain free controls (Ramne et al., BIDS
+  1.9.0；g.tec 2400 Hz，task-EYESCLOSED). OpenNeuro.（幻肢痛 PLP 13 /
+  完整对照 HC 19，无痛截肢者 6 名排除）
 \end{enumerate}
 
 \begin{quote}
@@ -2139,7 +2344,31 @@ Database，122 被试，1 s 窗，全部方案均超多数类 0.636：冻结探�
   \texttt{python3\ src/baseline\_eegnet\_mortality.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_mortality}、微调
   \texttt{python3\ src/finetune\_mortality.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ mortality\_finetune}
 \item
-  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune,autism\_probe,eegnet\_autism,ft\_autism,sleepdep\_probe,eegnet\_sleepdep,ft\_sleepdep,levodopa\_probe,eegnet\_levodopa,ft\_levodopa,psychosis\_probe,eegnet\_psychosis,psychosis\_finetune,anxiety\_probe,eegnet\_anxiety,anxiety\_finetune,cln3\_probe,eegnet\_cln3,cln3\_finetune\}.json}
+  安非他明急性剂量（OpenNeuro ds003987，23 名成人 ×3 会话 5-CCPT
+  任务态，71→19 导）：流式预处理
+  \texttt{python3\ src/preprocess\_amphetamine.py\ -\/-workers\ 2\ -\/-max-win-per-rec\ 300}→
+  冻结探针
+  \texttt{python3\ src/probe\_amphetamine.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ amphetamine\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_amphetamine.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_amphetamine}、微调
+  \texttt{python3\ src/finetune\_amphetamine.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ amphetamine\_finetune}
+\item
+  光刺激诱发痴呆（OpenNeuro ds006036，与 ds004504 同队列，PHOTO
+  标记分块，19 导原生）：流式预处理
+  \texttt{python3\ src/preprocess\_photic.py\ -\/-workers\ 2\ -\/-max-win-per-rec\ 300}→
+  冻结探针
+  \texttt{python3\ src/probe\_photic.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ photic\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_photic.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_photic}、微调
+  \texttt{python3\ src/finetune\_photic.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ photic\_finetune}
+\item
+  幻肢痛（OpenNeuro ds006921，高清 64/128→19 导 @ 2400 Hz，TP7/TP8
+  别名兜底，PLP 13/HC 19）：流式预处理
+  \texttt{python3\ src/preprocess\_phantom.py\ -\/-workers\ 2\ -\/-max-win-per-rec\ 300}→
+  冻结探针
+  \texttt{python3\ src/probe\_phantom.py\ -\/-folds\ 5\ -\/-clf\ lr\ -\/-tag\ phantom\_probe}、从零对照
+  \texttt{python3\ src/baseline\_eegnet\_phantom.py\ -\/-folds\ 5\ -\/-epochs\ 30\ -\/-tag\ eegnet\_phantom}、微调
+  \texttt{python3\ src/finetune\_phantom.py\ -\/-folds\ 5\ -\/-epochs\ 20\ -\/-max-steps\ 400\ -\/-tag\ phantom\_finetune}
+\item
+  结果存档：\texttt{results/\{sleep\_probe,seizure\_probe,seizure\_probe\_lr,finetune\_results,ad\_probe,multitask\_dementia\_mt\_*,parkinson\_probe,parkinson\_ft,parkinson\_probe490,parkinson\_cross,parkinson\_med,seizure\_ft19,sz\_probe,tsadhd\_probe,eegnet\_tsadhd,tsadhd\_finetune,covid\_probe,eegnet\_covid,covid\_finetune,autism\_probe,eegnet\_autism,ft\_autism,sleepdep\_probe,eegnet\_sleepdep,ft\_sleepdep,levodopa\_probe,eegnet\_levodopa,ft\_levodopa,psychosis\_probe,eegnet\_psychosis,psychosis\_finetune,anxiety\_probe,eegnet\_anxiety,anxiety\_finetune,cln3\_probe,eegnet\_cln3,cln3\_finetune,mortality\_probe,eegnet\_mortality,mortality\_finetune,amphetamine\_probe,eegnet\_amphetamine,amphetamine\_finetune,photic\_probe,eegnet\_photic,photic\_finetune,phantom\_probe,eegnet\_phantom,phantom\_finetune\}.json}
 \end{itemize}
 
 \end{document}

@@ -1,0 +1,70 @@
+{
+  "task": "photic_ad_ftd_cn",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "control",
+    "alzheimer",
+    "ftd"
+  ],
+  "n_subjects": 86,
+  "n_windows": 18965,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.5605824232969319,
+      0.48905475547353544,
+      {
+        "control": 0.781,
+        "alzheimer": 0.535,
+        "ftd": 0.152
+      }
+    ],
+    [
+      1,
+      0.6277544596012592,
+      0.596103272178239,
+      {
+        "control": 0.659,
+        "alzheimer": 0.663,
+        "ftd": 0.466
+      }
+    ],
+    [
+      2,
+      0.4279933349202571,
+      0.39505274491356945,
+      {
+        "control": 0.445,
+        "alzheimer": 0.54,
+        "ftd": 0.201
+      }
+    ],
+    [
+      3,
+      0.490840176879343,
+      0.4014340688929891,
+      {
+        "control": 0.655,
+        "alzheimer": 0.448,
+        "ftd": 0.101
+      }
+    ],
+    [
+      4,
+      0.5426395939086295,
+      0.48207134477057273,
+      {
+        "control": 0.871,
+        "alzheimer": 0.508,
+        "ftd": 0.067
+      }
+    ]
+  ],
+  "mean_acc": 0.5299619977212842,
+  "std_acc": 0.0672158055333536,
+  "mean_bal_acc": 0.47274323724578116,
+  "std_bal_acc": 0.07306379065640373
+}

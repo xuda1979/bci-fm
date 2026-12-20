@@ -50,13 +50,16 @@ def fig_htl():
         ("特质焦虑(51)", 0.551, 0.550, "anxiety_probe.json"),
         ("CLN3(Batten,95)", 0.760, 0.665, "cln3_probe.json"),
         ("PD死亡转归(94)", 0.510, 0.766, "mortality_probe.json"),
+        ("安非他明剂量(23×3)", 0.386, 0.333, "amphetamine_probe.json"),
+        ("光刺激痴呆(86)", 0.462, 0.416, "photic_probe.json"),
+        ("幻肢痛(32)", 0.608, 0.599, "phantom_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
     maj = [r[2] for r in rows]
     y = np.arange(len(rows))[::-1]
 
-    fig, ax = plt.subplots(figsize=(9, 5.8))
+    fig, ax = plt.subplots(figsize=(9, 6.6))
     ax.barh(y + 0.19, maj, height=0.36, color="#c9c9c9", label="多数类基线")
     ax.barh(y - 0.19, bal, height=0.36, color="#2a7fb8", label="探针平衡准确率")
     for yy, b, m in zip(y, bal, maj):
@@ -123,6 +126,9 @@ def fig_head2head():
         ("特质焦虑\n2类", 0.499, 0.551, "平衡准确率"),
         ("CLN3(Batten)\n2类", 0.833, 0.760, "平衡准确率"),
         ("PD死亡转归\n2类", 0.536, 0.510, "平衡准确率"),
+        ("安非他明剂量\n3类", 0.432, 0.386, "平衡准确率"),
+        ("光刺激痴呆\n3类", 0.473, 0.462, "平衡准确率"),
+        ("幻肢痛\n2类", 0.524, 0.608, "平衡准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
