@@ -1,0 +1,55 @@
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/eegpt.py:497: FutureWarning: Montage name 'standard_1020' is deprecated and will be removed in MNE 1.14. Use 'colin27_1020' instead.
+  montage = mne.channels.make_standard_montage("standard_1020")
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/eegpt.py:1452: FutureWarning: Montage name 'standard_1020' is deprecated and will be removed in MNE 1.14. Use 'colin27_1020' instead.
+  montage = make_standard_montage("standard_1020")
+device=mps folds=5 epochs=20 max_steps=400
+X(24000, 19, 200) y0=[9300, 14700] subjects=80
+  loaded 211/213 pretrained tensors
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/cbramod.py:328: UserWarning: An output with one or more elements was resized since it had shape [], which does not match the required output shape [4864, 101]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:38.)
+  spectral = torch.fft.rfft(mask_x, dim=-1, norm="forward")
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/cbramod.py:328: UserWarning: An output with one or more elements was resized since it had shape [], which does not match the required output shape [9728, 101]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:38.)
+  spectral = torch.fft.rfft(mask_x, dim=-1, norm="forward")
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/cbramod.py:328: UserWarning: An output with one or more elements was resized since it had shape [], which does not match the required output shape [3648, 101]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:38.)
+  spectral = torch.fft.rfft(mask_x, dim=-1, norm="forward")
+    ep001 loss=0.6587 n=19200 val_acc=0.7077 val_bal=0.5682 * [20s]
+    ep003 loss=0.6048 n=19200 val_acc=0.6635 val_bal=0.5388 [59s]
+    ep006 loss=0.5203 n=19200 val_acc=0.6490 val_bal=0.5021 [117s]
+    ep009 loss=0.4704 n=19200 val_acc=0.6306 val_bal=0.5371 [176s]
+    early stop at ep11
+  fold0: acc=0.7077 bal=0.5682
+  loaded 211/213 pretrained tensors
+    ep001 loss=0.6399 n=19200 val_acc=0.4906 val_bal=0.4872 * [20s]
+    ep003 loss=0.5945 n=19200 val_acc=0.5181 val_bal=0.5060 [59s]
+    ep006 loss=0.5265 n=19200 val_acc=0.4931 val_bal=0.4979 [117s]
+    ep009 loss=0.4667 n=19200 val_acc=0.5383 val_bal=0.5320 [177s]
+    ep012 loss=0.4200 n=19200 val_acc=0.5796 val_bal=0.5626 [236s]
+    ep015 loss=0.4006 n=19200 val_acc=0.5787 val_bal=0.5675 [296s]
+    ep018 loss=0.3892 n=19200 val_acc=0.5669 val_bal=0.5608 [356s]
+  fold1: acc=0.5802 bal=0.5726
+  loaded 211/213 pretrained tensors
+    ep001 loss=0.6411 n=19200 val_acc=0.5988 val_bal=0.5988 * [20s]
+    ep003 loss=0.5825 n=19200 val_acc=0.5606 val_bal=0.5606 [60s]
+    ep006 loss=0.5023 n=19200 val_acc=0.5465 val_bal=0.5465 [120s]
+    ep009 loss=0.4414 n=19200 val_acc=0.5535 val_bal=0.5535 [180s]
+    early stop at ep11
+  fold2: acc=0.5988 bal=0.5988
+  loaded 211/213 pretrained tensors
+    ep001 loss=0.6470 n=19200 val_acc=0.5765 val_bal=0.5196 * [20s]
+    ep003 loss=0.5832 n=19200 val_acc=0.5379 val_bal=0.5302 [60s]
+    ep006 loss=0.5206 n=19200 val_acc=0.5248 val_bal=0.5155 [120s]
+    ep009 loss=0.4605 n=19200 val_acc=0.5437 val_bal=0.5252 [181s]
+    ep012 loss=0.4143 n=19200 val_acc=0.5677 val_bal=0.5456 [241s]
+    early stop at ep12
+  fold3: acc=0.5706 bal=0.5722
+  loaded 211/213 pretrained tensors
+    ep001 loss=0.6589 n=19200 val_acc=0.6029 val_bal=0.5234 * [20s]
+    ep003 loss=0.6045 n=19200 val_acc=0.6112 val_bal=0.5105 [61s]
+    ep006 loss=0.5186 n=19200 val_acc=0.5883 val_bal=0.5473 [121s]
+    ep009 loss=0.4394 n=19200 val_acc=0.5979 val_bal=0.5698 [182s]
+    ep012 loss=0.3941 n=19200 val_acc=0.6162 val_bal=0.5844 [242s]
+    ep015 loss=0.3721 n=19200 val_acc=0.6042 val_bal=0.5868 [302s]
+    ep018 loss=0.3610 n=19200 val_acc=0.6079 val_bal=0.5952 [363s]
+    early stop at ep18
+  fold4: acc=0.6629 bal=0.6241
+
+CBraMod finetune psychosis: acc 0.624 +/- 0.053 | bal 0.587 +/- 0.021 -> results/psychosis_finetune.json

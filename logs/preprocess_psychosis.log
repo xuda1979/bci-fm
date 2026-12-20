@@ -1,0 +1,15 @@
+subjects: 82 | Psychosis=50 Control=32
+82 resting recordings
+  [10/82] {'ok': 10} windows=3000
+  [20/82] {'ok': 20} windows=6000
+  [30/82] {'ok': 30} windows=9000
+   fail sub-2089 <urlopen error [Errno 54] Connection reset by peer>
+  [40/82] {'ok': 39, 'fail': 1} windows=11700
+  [50/82] {'ok': 49, 'fail': 1} windows=14700
+   fail-win sub-2140A (3)
+  [60/82] {'ok': 58, 'fail': 1, 'fail-win': 1} windows=17400
+  [70/82] {'ok': 68, 'fail': 1, 'fail-win': 1} windows=20400
+  [80/82] {'ok': 78, 'fail': 1, 'fail-win': 1} windows=23400
+  [82/82] {'ok': 80, 'fail': 1, 'fail-win': 1} windows=24000
+out data/processed_unified/psychosis.npz: x=(24000, 19, 200) y=[9300, 14700] subjects=80
+wrote data/processed_unified/psychosis.npz

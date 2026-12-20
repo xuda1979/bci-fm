@@ -1,0 +1,64 @@
+{
+  "task": "psychosis_binary",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "Control",
+    "Psychosis"
+  ],
+  "n_subjects": 80,
+  "n_windows": 24000,
+  "device": "mps",
+  "epochs": 20,
+  "folds": [
+    [
+      0,
+      0.6554166666666666,
+      0.5997222222222223,
+      {
+        "Control": 0.488,
+        "Psychosis": 0.711
+      }
+    ],
+    [
+      1,
+      0.6433333333333333,
+      0.643968253968254,
+      {
+        "Control": 0.649,
+        "Psychosis": 0.639
+      }
+    ],
+    [
+      2,
+      0.684375,
+      0.684375,
+      {
+        "Control": 0.595,
+        "Psychosis": 0.773
+      }
+    ],
+    [
+      3,
+      0.6466666666666666,
+      0.6371957671957671,
+      {
+        "Control": 0.561,
+        "Psychosis": 0.713
+      }
+    ],
+    [
+      4,
+      0.47541666666666665,
+      0.5421212121212121,
+      {
+        "Control": 0.72,
+        "Psychosis": 0.364
+      }
+    ]
+  ],
+  "mean_acc": 0.6210416666666667,
+  "std_acc": 0.074233350172128,
+  "mean_bal_acc": 0.6214764911014911,
+  "std_bal_acc": 0.04791598058257391
+}

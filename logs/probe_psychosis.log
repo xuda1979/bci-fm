@@ -1,0 +1,29 @@
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/eegpt.py:497: FutureWarning: Montage name 'standard_1020' is deprecated and will be removed in MNE 1.14. Use 'colin27_1020' instead.
+  montage = mne.channels.make_standard_montage("standard_1020")
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/eegpt.py:1452: FutureWarning: Montage name 'standard_1020' is deprecated and will be removed in MNE 1.14. Use 'colin27_1020' instead.
+  montage = make_standard_montage("standard_1020")
+device=mps n_sub=80 trials=24000 classes=[9300, 14700]
+/Users/daxu/homebrew/lib/python3.14/site-packages/braindecode/models/cbramod.py:328: UserWarning: An output with one or more elements was resized since it had shape [], which does not match the required output shape [1216, 101]. This behavior is deprecated, and in a future PyTorch release outputs will not be resized unless they have zero elements. You can explicitly reuse an out tensor t by resizing it, inplace, to zero elements with t.resize_(0). (Triggered internally at /Users/runner/work/pytorch/pytorch/aten/src/ATen/native/Resize.cpp:38.)
+  spectral = torch.fft.rfft(mask_x, dim=-1, norm="forward")
+      psychosis 0/24000 (1s)
+      psychosis 6400/24000 (4s)
+      psychosis 12800/24000 (8s)
+      psychosis 19200/24000 (11s)
+feat (24000, 600), classes [ 9300 14700], subjects 80
+/Users/daxu/homebrew/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1457: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=-1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+  fold0: acc=0.661 bal=0.547 n_te=4800 per_class={'Control': 0.319, 'Psychosis': 0.774}
+/Users/daxu/homebrew/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1457: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=-1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+  fold1: acc=0.601 bal=0.580 n_te=4800 per_class={'Control': 0.409, 'Psychosis': 0.751}
+/Users/daxu/homebrew/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1457: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=-1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+  fold2: acc=0.560 bal=0.560 n_te=4800 per_class={'Control': 0.259, 'Psychosis': 0.862}
+/Users/daxu/homebrew/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1457: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=-1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+  fold3: acc=0.572 bal=0.544 n_te=4800 per_class={'Control': 0.316, 'Psychosis': 0.772}
+/Users/daxu/homebrew/lib/python3.14/site-packages/sklearn/linear_model/_logistic.py:1457: FutureWarning: 'n_jobs' has no effect since 1.8 and will be removed in 1.10. You provided 'n_jobs=-1', please leave it unspecified.
+  warnings.warn(msg, category=FutureWarning)
+  fold4: acc=0.600 bal=0.541 n_te=4800 per_class={'Control': 0.383, 'Psychosis': 0.699}
+
+psychosis_binary lr-probe: acc 0.599 +/- 0.035 | bal 0.554 +/- 0.014 -> results/psychosis_probe.json
