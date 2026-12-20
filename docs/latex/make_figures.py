@@ -48,6 +48,7 @@ def fig_htl():
         ("左旋多巴ON/OFF(25)", 0.502, 0.500, "levodopa_probe.json"),
         ("首发精神病(80,窗口)", 0.554, 0.613, "psychosis_probe.json"),
         ("特质焦虑(51)", 0.551, 0.550, "anxiety_probe.json"),
+        ("CLN3(Batten,95)", 0.760, 0.665, "cln3_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
@@ -119,6 +120,7 @@ def fig_head2head():
         ("左旋多巴ON/OFF\n2类", 0.556, 0.502, "平衡准确率"),
         ("首发精神病\n2类", 0.621, 0.554, "平衡准确率"),
         ("特质焦虑\n2类", 0.499, 0.551, "平衡准确率"),
+        ("CLN3(Batten)\n2类", 0.833, 0.760, "平衡准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
