@@ -1,0 +1,64 @@
+{
+  "task": "anxiety_binary",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "low-trait",
+    "high-trait"
+  ],
+  "n_subjects": 51,
+  "n_windows": 14407,
+  "device": "mps",
+  "epochs": 20,
+  "folds": [
+    [
+      0,
+      0.4341763942931258,
+      0.44289545674963837,
+      {
+        "low-trait": 0.473,
+        "high-trait": 0.413
+      }
+    ],
+    [
+      1,
+      0.5185972369819342,
+      0.4897728671640645,
+      {
+        "low-trait": 0.355,
+        "high-trait": 0.624
+      }
+    ],
+    [
+      2,
+      0.6813846697280113,
+      0.647931976649321,
+      {
+        "low-trait": 0.48,
+        "high-trait": 0.816
+      }
+    ],
+    [
+      3,
+      0.4126815444562522,
+      0.4622627311548808,
+      {
+        "low-trait": 0.213,
+        "high-trait": 0.712
+      }
+    ],
+    [
+      4,
+      0.4497540407589599,
+      0.45310480188802316,
+      {
+        "low-trait": 0.317,
+        "high-trait": 0.589
+      }
+    ]
+  ],
+  "mean_acc": 0.4993187772436566,
+  "std_acc": 0.09769938738839144,
+  "mean_bal_acc": 0.49919356672118553,
+  "std_bal_acc": 0.0759860542651558
+}

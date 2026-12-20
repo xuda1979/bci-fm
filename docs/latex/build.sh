@@ -23,6 +23,8 @@ python3 - <<'PY'
 s=open('paper_zh.tex',encoding='utf-8').read()
 s=s.replace('\u2248','\\ensuremath{\\approx}')
 s=s.replace('\u2264','\\ensuremath{\\leq}')
+s=s.replace('\u2273','\\ensuremath{\\gtrsim}')
+s=s.replace('\u2265','\\ensuremath{\\geq}')
 s=s.replace('\u2194','\\ensuremath{\\leftrightarrow}')
 s=s.replace('\u03b8','\\ensuremath{\\theta}')
 s=s.replace('\u03b1','\\ensuremath{\\alpha}')
