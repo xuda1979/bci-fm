@@ -53,6 +53,7 @@ def fig_htl():
         ("安非他明剂量(23×3)", 0.386, 0.333, "amphetamine_probe.json"),
         ("光刺激痴呆(86)", 0.462, 0.416, "photic_probe.json"),
         ("幻肢痛(32)", 0.608, 0.599, "phantom_probe.json"),
+        ("PD睁眼(149)", 0.588, 0.6515, "pdio_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
@@ -129,6 +130,7 @@ def fig_head2head():
         ("安非他明剂量\n3类", 0.432, 0.386, "平衡准确率"),
         ("光刺激痴呆\n3类", 0.473, 0.462, "平衡准确率"),
         ("幻肢痛\n2类", 0.524, 0.608, "平衡准确率"),
+        ("PD睁眼\n2类", 0.630, 0.588, "平衡准确率"),
     ]
     x = np.arange(len(rows))
     eeg = [r[1] for r in rows]
