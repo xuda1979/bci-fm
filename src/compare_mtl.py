@@ -53,24 +53,24 @@ def main():
     naive = per_task_mean_bal(load("results/mtl_unified19.json"))
     frozen = per_task_mean_bal(load("results/mtl_frozen19_long.json"))
     lora = per_task_mean_bal(load("results/mtl_lora19.json"))
-    tasks = sorted(set(naive) | set(frozen) | set(lora))
-    print(f"{'task':14s} {'naive':>7s} {'frozen':>7s} {'lora':>7s} {'probe':>7s} {'frz-pro':>8s} {'lora-pro':>8s}")
-    nv, fv, lv, pv = [], [], [], []
+    plora = per_task_mean_bal(load("results/mtl_pertasklora19.json"))
+    tasks = sorted(set(naive) | set(frozen) | set(lora) | set(plora))
+    print(f"{'task':14s} {'naive':>7s} {'frozen':>7s} {'lora':>7s} {'plora':>7s} {'probe':>7s} {'plora-p':>8s}")
+    nv, fv, lv, pv, plv = [], [], [], [], []
     for t in tasks:
         p = probe_bal(t)
-        n, fr, lo = naive.get(t), frozen.get(t), lora.get(t)
-        nv.append(n); fv.append(fr); lv.append(lo)
+        n, fr, lo, pl = naive.get(t), frozen.get(t), lora.get(t), plora.get(t)
+        nv.append(n); fv.append(fr); lv.append(lo); plv.append(pl)
         if p is not None:
             pv.append(p)
-        dfp = (fr - p) if (fr is not None and p is not None) else None
-        dlp = (lo - p) if (lo is not None and p is not None) else None
+        dplp = (pl - p) if (pl is not None and p is not None) else None
         print(f"{t:14s} "
               f"{'' if n is None else f'{n:7.3f}'} "
               f"{'' if fr is None else f'{fr:7.3f}'} "
               f"{'' if lo is None else f'{lo:7.3f}'} "
+              f"{'' if pl is None else f'{pl:7.3f}'} "
               f"{'' if p is None else f'{p:7.3f}'} "
-              f"{'' if dfp is None else f'{dfp:+8.3f}'} "
-              f"{'' if dlp is None else f'{dlp:+8.3f}'}")
+              f"{'' if dplp is None else f'{dplp:+8.3f}'}")
 
     def m(v):
         v = [x for x in v if x is not None]
@@ -81,6 +81,8 @@ def main():
         print(f"mean frozen = {m(fv):.4f}  (n={len([x for x in fv if x is not None])})")
     if any(x is not None for x in lv):
         print(f"mean lora   = {m(lv):.4f}  (n={len([x for x in lv if x is not None])})")
+    if any(x is not None for x in plv):
+        print(f"mean plora  = {m(plv):.4f}  (n={len([x for x in plv if x is not None])})  <- per-task adapters")
     print(f"mean probe  = {m(pv):.4f}  (n={len(pv)})  <- per-task frozen-feature upper bound")
 
 

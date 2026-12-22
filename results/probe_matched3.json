@@ -1,0 +1,151 @@
+{
+  "folds": 3,
+  "tasks": [
+    {
+      "task": "amphetamine",
+      "n_cls": 3,
+      "n_subjects": 23,
+      "n_trials": 20700,
+      "mean_bal": 0.38637566137566143,
+      "std_bal": 0.009518094258083303,
+      "mean_acc": 0.3863756613756613
+    },
+    {
+      "task": "anxiety",
+      "n_cls": 2,
+      "n_subjects": 51,
+      "n_trials": 14407,
+      "mean_bal": 0.5364600411826383,
+      "std_bal": 0.02821417291782331,
+      "mean_acc": 0.5240430182489405
+    },
+    {
+      "task": "aud_alcohol",
+      "n_cls": 2,
+      "n_subjects": 48,
+      "n_trials": 22446,
+      "mean_bal": 0.5766399043144895,
+      "std_bal": 0.0390252444621641,
+      "mean_acc": 0.584232443818406
+    },
+    {
+      "task": "autism",
+      "n_cls": 2,
+      "n_subjects": 74,
+      "n_trials": 24154,
+      "mean_bal": 0.48107306448188014,
+      "std_bal": 0.03302455162965788,
+      "mean_acc": 0.4832356740874065
+    },
+    {
+      "task": "cln3",
+      "n_cls": 2,
+      "n_subjects": 95,
+      "n_trials": 20384,
+      "mean_bal": 0.7383523711244203,
+      "std_bal": 0.0057204508850671595,
+      "mean_acc": 0.7754873931859115
+    },
+    {
+      "task": "covid",
+      "n_cls": 2,
+      "n_subjects": 173,
+      "n_trials": 134442,
+      "mean_bal": 0.5163099975105996,
+      "std_bal": 0.02064073696261814,
+      "mean_acc": 0.495679795768539
+    },
+    {
+      "task": "eegmi",
+      "n_cls": 2,
+      "n_subjects": 109,
+      "n_trials": 14754,
+      "mean_bal": 0.5215732734957045,
+      "std_bal": 0.007141105491212101,
+      "mean_acc": 0.5216106461394178
+    },
+    {
+      "task": "ieem",
+      "n_cls": 2,
+      "n_subjects": 21,
+      "n_trials": 18780,
+      "mean_bal": 0.5046521980004123,
+      "std_bal": 0.011027772726343463,
+      "mean_acc": 0.513272792022792
+    },
+    {
+      "task": "levodopa",
+      "n_cls": 2,
+      "n_subjects": 25,
+      "n_trials": 15000,
+      "mean_bal": 0.48116512345679013,
+      "std_bal": 0.004664848039553852,
+      "mean_acc": 0.48116512345679013
+    },
+    {
+      "task": "miso",
+      "n_cls": 2,
+      "n_subjects": 43,
+      "n_trials": 38700,
+      "mean_bal": 0.48391247795414466,
+      "std_bal": 0.01383661718506004,
+      "mean_acc": 0.4668553791887125
+    },
+    {
+      "task": "mortality",
+      "n_cls": 2,
+      "n_subjects": 94,
+      "n_trials": 14674,
+      "mean_bal": 0.501309259270582,
+      "std_bal": 0.021240470199478657,
+      "mean_acc": 0.6445050723276587
+    },
+    {
+      "task": "pdio",
+      "n_cls": 2,
+      "n_subjects": 149,
+      "n_trials": 23742,
+      "mean_bal": 0.5821483003364905,
+      "std_bal": 0.02980109402227788,
+      "mean_acc": 0.6444344374355925
+    },
+    {
+      "task": "phantom",
+      "n_cls": 2,
+      "n_subjects": 32,
+      "n_trials": 15698,
+      "mean_bal": 0.4991297675273383,
+      "std_bal": 0.15902510980788048,
+      "mean_acc": 0.4920158113645903
+    },
+    {
+      "task": "photic",
+      "n_cls": 3,
+      "n_subjects": 86,
+      "n_trials": 18965,
+      "mean_bal": 0.4630764967096286,
+      "std_bal": 0.018095748156769485,
+      "mean_acc": 0.5100886636818666
+    },
+    {
+      "task": "psychosis",
+      "n_cls": 2,
+      "n_subjects": 80,
+      "n_trials": 24000,
+      "mean_bal": 0.5382946718648474,
+      "std_bal": 0.02586954849060658,
+      "mean_acc": 0.5579946185501742
+    },
+    {
+      "task": "sleepdep",
+      "n_cls": 2,
+      "n_subjects": 38,
+      "n_trials": 22200,
+      "mean_bal": 0.5127674177674177,
+      "std_bal": 0.00933915805448658,
+      "mean_acc": 0.5134873281308064
+    }
+  ],
+  "mean_bal": 0.5202025016483154,
+  "n_tasks": 16
+}
