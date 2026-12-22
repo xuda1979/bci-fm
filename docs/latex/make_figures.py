@@ -58,6 +58,7 @@ def fig_htl():
         ("想象情绪(21)", 0.496, 0.534, "ieem_probe.json"),
         ("临床前期AD(38)", 0.596, 0.677, "pad_probe.json"),
         ("MI左/右手(109)", 0.526, 0.504, "eegmi_probe.json"),
+        ("AUD酒精(48,8导)", 0.620, 0.526, "aud_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]
