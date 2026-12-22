@@ -85,6 +85,27 @@ def main():
         print(f"mean plora  = {m(plv):.4f}  (n={len([x for x in plv if x is not None])})  <- per-task adapters")
     print(f"mean probe  = {m(pv):.4f}  (n={len(pv)})  <- per-task frozen-feature upper bound")
 
+    # Matched-subset ladder: restrict every row to the tasks present in the
+    # matched-3-fold probe (results/probe_matched3.json), so all numbers use the
+    # SAME subjects/split and the same task set. This is the fair comparison the
+    # paper's section AF cites.
+    pm = load("results/probe_matched3.json")
+    if pm:
+        pmbal = {r["task"]: r["mean_bal"] for r in pm["tasks"]}
+        sub = set(pmbal)
+        print(f"\n=== matched-3-fold subset ({len(sub)} tasks, same split for all) ===")
+        rows = {"naive": naive, "frozen": frozen, "lora": lora, "plora": plora}
+        out = {}
+        for name, d in rows.items():
+            vals = [d[t] for t in sub if t in d]
+            out[name] = sum(vals) / len(vals) if vals else float("nan")
+        probe_m = sum(pmbal.values()) / len(pmbal)
+        for name in ("naive", "frozen", "lora", "plora"):
+            n = len([t for t in sub if t in rows[name]])
+            if n:
+                print(f"  mean {name:6s} = {out[name]:.4f}  (n={n})")
+        print(f"  mean probe  = {probe_m:.4f}  (n={len(pmbal)})  <- per-task upper bound, matched")
+
 
 if __name__ == "__main__":
     main()
