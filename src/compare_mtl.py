@@ -52,21 +52,25 @@ def probe_bal(name):
 def main():
     naive = per_task_mean_bal(load("results/mtl_unified19.json"))
     frozen = per_task_mean_bal(load("results/mtl_frozen19_long.json"))
-    tasks = sorted(set(naive) | set(frozen))
-    print(f"{'task':14s} {'naive':>7s} {'frozen':>7s} {'probe':>7s} {'frz-probe':>9s}")
-    nv, fv, pv = [], [], []
+    lora = per_task_mean_bal(load("results/mtl_lora19.json"))
+    tasks = sorted(set(naive) | set(frozen) | set(lora))
+    print(f"{'task':14s} {'naive':>7s} {'frozen':>7s} {'lora':>7s} {'probe':>7s} {'frz-pro':>8s} {'lora-pro':>8s}")
+    nv, fv, lv, pv = [], [], [], []
     for t in tasks:
         p = probe_bal(t)
-        n, fr = naive.get(t), frozen.get(t)
-        nv.append(n); fv.append(fr)
+        n, fr, lo = naive.get(t), frozen.get(t), lora.get(t)
+        nv.append(n); fv.append(fr); lv.append(lo)
         if p is not None:
             pv.append(p)
-        diff = (fr - p) if (fr is not None and p is not None) else None
+        dfp = (fr - p) if (fr is not None and p is not None) else None
+        dlp = (lo - p) if (lo is not None and p is not None) else None
         print(f"{t:14s} "
               f"{'' if n is None else f'{n:7.3f}'} "
               f"{'' if fr is None else f'{fr:7.3f}'} "
+              f"{'' if lo is None else f'{lo:7.3f}'} "
               f"{'' if p is None else f'{p:7.3f}'} "
-              f"{'' if diff is None else f'{diff:+9.3f}'}")
+              f"{'' if dfp is None else f'{dfp:+8.3f}'} "
+              f"{'' if dlp is None else f'{dlp:+8.3f}'}")
 
     def m(v):
         v = [x for x in v if x is not None]
@@ -75,6 +79,8 @@ def main():
     print(f"\nmean naive  = {m(nv):.4f}  (n={len([x for x in nv if x is not None])})")
     if any(x is not None for x in fv):
         print(f"mean frozen = {m(fv):.4f}  (n={len([x for x in fv if x is not None])})")
+    if any(x is not None for x in lv):
+        print(f"mean lora   = {m(lv):.4f}  (n={len([x for x in lv if x is not None])})")
     print(f"mean probe  = {m(pv):.4f}  (n={len(pv)})  <- per-task frozen-feature upper bound")
 
 
