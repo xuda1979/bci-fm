@@ -1,0 +1,31 @@
+{
+  "tasks": [
+    "miso",
+    "ieem"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "per_task": {
+        "miso": {
+          "acc": 0.3333,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 43
+        },
+        "ieem": {
+          "acc": 0.4642,
+          "bal": 0.497,
+          "n_cls": 2,
+          "n_subj": 21
+        }
+      },
+      "mean_acc": 0.39875,
+      "mean_bal": 0.49849330357142857,
+      "above_chance": 0
+    }
+  ],
+  "epochs": 1,
+  "max_per_task": 3,
+  "device": "mps"
+}

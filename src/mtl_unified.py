@@ -133,6 +133,8 @@ def main():
     ap.add_argument("--bs", type=int, default=128)
     ap.add_argument("--max-per-task", type=int, default=40)
     ap.add_argument("--tag", default="mtl_unified")
+    ap.add_argument("--freeze-trunk", action="store_true",
+                    help="keep pretrained CBraMod trunk frozen; train heads only")
     args = ap.parse_args()
 
     names = args.tasks or [
@@ -157,7 +159,13 @@ def main():
         splits = {n: split(tasks[n], args.folds, fold) for n in names}
         model = MultiTaskModel(names, n_cls_map).to(dev)
         print(f"fold{fold}: loaded {model.matched} pretrained tensors", flush=True)
-        body = list(model.backbone.parameters())
+        if args.freeze_trunk:
+            for p in model.backbone.parameters():
+                p.requires_grad = False
+            body = []
+            print("  trunk frozen (heads-only training)", flush=True)
+        else:
+            body = list(model.backbone.parameters())
         head_params = list(model.heads.parameters())
         opt = torch.optim.AdamW([
             {"params": body, "lr": args.lr * 0.1},
