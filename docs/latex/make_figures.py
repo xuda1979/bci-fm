@@ -54,6 +54,10 @@ def fig_htl():
         ("光刺激痴呆(86)", 0.462, 0.416, "photic_probe.json"),
         ("幻肢痛(32)", 0.608, 0.599, "phantom_probe.json"),
         ("PD睁眼(149)", 0.588, 0.6515, "pdio_probe.json"),
+        ("恐音症(43)", 0.451, 0.581, "miso_probe.json"),
+        ("想象情绪(21)", 0.496, 0.534, "ieem_probe.json"),
+        ("临床前期AD(38)", 0.596, 0.677, "pad_probe.json"),
+        ("MI左/右手(109)", 0.526, 0.504, "eegmi_probe.json"),
     ]
     labels = [r[0] for r in rows]
     bal = [r[1] for r in rows]

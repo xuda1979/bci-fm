@@ -1,0 +1,64 @@
+{
+  "task": "pad_preclinical_ad",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "NonCarrier",
+    "Carrier"
+  ],
+  "n_subjects": 38,
+  "n_windows": 25213,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.6683610867659947,
+      0.5710794396083075,
+      {
+        "NonCarrier": 0.281,
+        "Carrier": 0.861
+      }
+    ],
+    [
+      1,
+      0.6444921316165951,
+      0.5244480813218015,
+      {
+        "NonCarrier": 0.187,
+        "Carrier": 0.862
+      }
+    ],
+    [
+      2,
+      0.6788990825688074,
+      0.5996758354167747,
+      {
+        "NonCarrier": 0.439,
+        "Carrier": 0.761
+      }
+    ],
+    [
+      3,
+      0.6256456321580957,
+      0.497178373351632,
+      {
+        "NonCarrier": 0.205,
+        "Carrier": 0.789
+      }
+    ],
+    [
+      4,
+      0.5004608294930876,
+      0.4912987005987701,
+      {
+        "NonCarrier": 0.416,
+        "Carrier": 0.566
+      }
+    ]
+  ],
+  "mean_acc": 0.623571752520516,
+  "std_acc": 0.06428912897118147,
+  "mean_bal_acc": 0.5367360860594572,
+  "std_bal_acc": 0.0422403638117709
+}

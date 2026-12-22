@@ -1,0 +1,64 @@
+{
+  "task": "eegmi_mi",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "left_fist",
+    "right_fist"
+  ],
+  "n_subjects": 109,
+  "n_windows": 14754,
+  "device": "mps",
+  "epochs": 20,
+  "folds": [
+    [
+      0,
+      0.6512163050624589,
+      0.6510818704349269,
+      {
+        "left_fist": 0.665,
+        "right_fist": 0.637
+      }
+    ],
+    [
+      1,
+      0.6309041835357625,
+      0.6303661202185793,
+      {
+        "left_fist": 0.675,
+        "right_fist": 0.586
+      }
+    ],
+    [
+      2,
+      0.6306397306397307,
+      0.6312485715218599,
+      {
+        "left_fist": 0.531,
+        "right_fist": 0.732
+      }
+    ],
+    [
+      3,
+      0.6449201495073055,
+      0.644929825290605,
+      {
+        "left_fist": 0.635,
+        "right_fist": 0.654
+      }
+    ],
+    [
+      4,
+      0.6158730158730159,
+      0.6179212176058252,
+      {
+        "left_fist": 0.469,
+        "right_fist": 0.767
+      }
+    ]
+  ],
+  "mean_acc": 0.6347106769236547,
+  "std_acc": 0.012349806153217277,
+  "mean_bal_acc": 0.6351095210143594,
+  "std_bal_acc": 0.01169956305378642
+}

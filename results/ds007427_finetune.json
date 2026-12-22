@@ -1,0 +1,38 @@
+{
+  "task": "pad_preclinical_ad",
+  "probe": "finetune",
+  "labels": [
+    "NonCarrier",
+    "Carrier"
+  ],
+  "n_subjects": 38,
+  "n_trials": 25213,
+  "device": "mps",
+  "epochs": 20,
+  "folds": [
+    [
+      0.6636,
+      0.5937
+    ],
+    [
+      0.6261,
+      0.5316
+    ],
+    [
+      0.693,
+      0.522
+    ],
+    [
+      0.5428,
+      0.4855
+    ],
+    [
+      0.6297,
+      0.6107
+    ]
+  ],
+  "mean_acc": 0.6310316711367642,
+  "std_acc": 0.050421169977308285,
+  "mean_bal_acc": 0.5486847838413323,
+  "std_bal_acc": 0.04659948314826746
+}

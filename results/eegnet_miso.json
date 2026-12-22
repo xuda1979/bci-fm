@@ -1,0 +1,64 @@
+{
+  "task": "miso_misophonia",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "Control",
+    "Misophonia"
+  ],
+  "n_subjects": 43,
+  "n_windows": 38700,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.6608641975308642,
+      0.6284444444444445,
+      {
+        "Control": 0.92,
+        "Misophonia": 0.337
+      }
+    ],
+    [
+      1,
+      0.38641975308641974,
+      0.3913888888888889,
+      {
+        "Control": 0.347,
+        "Misophonia": 0.436
+      }
+    ],
+    [
+      2,
+      0.3480246913580247,
+      0.29212962962962963,
+      {
+        "Control": 0.46,
+        "Misophonia": 0.124
+      }
+    ],
+    [
+      3,
+      0.45152777777777775,
+      0.4818148148148148,
+      {
+        "Control": 0.361,
+        "Misophonia": 0.603
+      }
+    ],
+    [
+      4,
+      0.4897222222222222,
+      0.48972222222222217,
+      {
+        "Control": 0.207,
+        "Misophonia": 0.772
+      }
+    ]
+  ],
+  "mean_acc": 0.46731172839506174,
+  "std_acc": 0.10861568074052771,
+  "mean_bal_acc": 0.4567,
+  "std_bal_acc": 0.11186270452623245
+}
