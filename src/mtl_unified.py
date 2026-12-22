@@ -235,6 +235,9 @@ def main():
                     help="if >0, inject per-model LoRA adapters into frozen trunk")
     ap.add_argument("--pertask-lora", type=int, default=0,
                     help="if >0, inject per-task LoRA adapter banks (task-isolated)")
+    ap.add_argument("--save-model", default=None,
+                    help="if set, save the fold's trunk+heads+adapters to this "
+                         "path (torch .pt) for later mtl_infer.py serving")
     args = ap.parse_args()
 
     names = args.tasks or [
@@ -327,6 +330,17 @@ def main():
                              "mean_acc": float(np.mean(accs)),
                              "mean_bal": float(np.mean(bals)),
                              "above_chance": int(sum(b > 0.5 for b in bals))})
+        if args.save_model and fold_results[-1]["mean_bal"] == max(
+                r["mean_bal"] for r in fold_results):
+            torch.save({"state_dict": model.state_dict(),
+                        "tasks": names, "n_cls": n_cls_map,
+                        "lora_rank": args.lora_rank,
+                        "pertask_lora": args.pertask_lora,
+                        "fold": fold,
+                        "mean_bal": fold_results[-1]["mean_bal"]},
+                       args.save_model)
+            print(f"  saved model -> {args.save_model} (fold{fold} "
+                  f"bal={fold_results[-1]['mean_bal']:.4f})", flush=True)
         print(f"fold{fold}: mean_acc={np.mean(accs):.4f} mean_bal={np.mean(bals):.4f} "
               f"above_chance={fold_results[-1]['above_chance']}/{len(names)}", flush=True)
 
