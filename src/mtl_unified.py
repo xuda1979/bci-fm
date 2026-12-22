@@ -110,8 +110,58 @@ def inject_lora(module, rank):
     return n
 
 
+# Task currently being evaluated/trained, read by PerTaskLoRALinear.forward.
+_ACTIVE_TASK = None
+
+
+class PerTaskLoRALinear(nn.Module):
+    """Frozen base nn.Linear with an independent LoRA update *per task*.
+
+    Adapter banks are switched by the module-level `_ACTIVE_TASK` set in
+    MultiTaskModel.forward, so one shared frozen trunk carries task-isolated
+    adapters without any cross-task interference in the adapter parameters.
+    """
+
+    def __init__(self, base, rank, task_names, alpha=16.0):
+        super().__init__()
+        self.base = base
+        for p in self.base.parameters():
+            p.requires_grad = False
+        self.rank = rank
+        self.scale = alpha / rank
+        in_f, out_f = base.in_features, base.out_features
+        dev, dt = base.weight.device, base.weight.dtype
+        self.A = nn.ParameterDict()
+        self.B = nn.ParameterDict()
+        for t in task_names:
+            a = nn.Parameter(torch.zeros(rank, in_f, device=dev, dtype=dt))
+            b = nn.Parameter(torch.zeros(out_f, rank, device=dev, dtype=dt))
+            nn.init.kaiming_uniform_(a, a=5 ** 0.5)
+            nn.init.zeros_(b)
+            self.A[t] = a
+            self.B[t] = b
+
+    def forward(self, x):
+        t = _ACTIVE_TASK
+        return self.base(x) + (x @ self.A[t].t() @ self.B[t].t()) * self.scale
+
+
+def inject_pertask_lora(module, rank, task_names):
+    """Like inject_lora but each leaf gets a bank of per-task adapters."""
+    n = 0
+    for name, child in list(module.named_children()):
+        if isinstance(child, nn.Linear) and name != "out_proj":
+            setattr(module, name,
+                    PerTaskLoRALinear(child, rank=rank, task_names=task_names))
+            n += 1
+        else:
+            n += inject_pertask_lora(child, rank, task_names)
+    return n
+
+
 class MultiTaskModel(nn.Module):
-    def __init__(self, task_names, n_cls_map, d_model=200, lora_rank=0):
+    def __init__(self, task_names, n_cls_map, d_model=200, lora_rank=0,
+                 pertask_rank=0):
         super().__init__()
         self.backbone = CBraMod(n_chans=19, n_outputs=n_cls_map[task_names[0]],
                                 sfreq=200, input_window_seconds=1.0)
@@ -126,11 +176,16 @@ class MultiTaskModel(nn.Module):
         self.n_lora = 0
         if lora_rank > 0:
             self.n_lora = inject_lora(self.backbone, lora_rank)
+        if pertask_rank > 0:
+            self.n_lora = inject_pertask_lora(self.backbone, pertask_rank,
+                                              task_names)
         self.heads = nn.ModuleDict(
             {t: Head(d_model, n_cls_map[t]) for t in task_names})
         self.task_names = task_names
 
     def forward(self, task, x):
+        global _ACTIVE_TASK
+        _ACTIVE_TASK = task
         feat = self.backbone(x)              # [B, C, 1, T]
         return self.heads[task](feat)
 
@@ -178,6 +233,8 @@ def main():
                     help="keep pretrained CBraMod trunk frozen; train heads only")
     ap.add_argument("--lora-rank", type=int, default=0,
                     help="if >0, inject per-model LoRA adapters into frozen trunk")
+    ap.add_argument("--pertask-lora", type=int, default=0,
+                    help="if >0, inject per-task LoRA adapter banks (task-isolated)")
     args = ap.parse_args()
 
     names = args.tasks or [
@@ -200,20 +257,28 @@ def main():
     fold_results = []
     for fold in range(args.folds):
         splits = {n: split(tasks[n], args.folds, fold) for n in names}
-        model = MultiTaskModel(names, n_cls_map, lora_rank=args.lora_rank).to(dev)
+        model = MultiTaskModel(names, n_cls_map, lora_rank=args.lora_rank,
+                               pertask_rank=args.pertask_lora).to(dev)
         print(f"fold{fold}: loaded {model.matched} pretrained tensors"
               f" lora_modules={model.n_lora}", flush=True)
-        if args.freeze_trunk or args.lora_rank > 0:
+        if args.freeze_trunk or args.lora_rank > 0 or args.pertask_lora > 0:
             for p in model.backbone.parameters():
                 p.requires_grad = False
-            # LoRA A/B params were created after the freeze loop above only if
-            # inject happened before .to(dev); re-enable them explicitly.
+            # Re-enable adapter params (names end .A/.B or .A.<task>/.B.<task>).
+            def _is_adapter(n):
+                return n.endswith(".A") or n.endswith(".B") \
+                    or ".A." in n or ".B." in n
             lora_params = [p for n, p in model.backbone.named_parameters()
-                           if n.endswith(".A") or n.endswith(".B")]
+                           if _is_adapter(n)]
             for p in lora_params:
                 p.requires_grad = True
             body = lora_params
-            tag = "LoRA adapters" if args.lora_rank > 0 else "heads only"
+            if args.pertask_lora > 0:
+                tag = "per-task LoRA"
+            elif args.lora_rank > 0:
+                tag = "shared LoRA"
+            else:
+                tag = "heads only"
             print(f"  trunk frozen ({tag}; {len(lora_params)} adapter tensors)",
                   flush=True)
         else:
