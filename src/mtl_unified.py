@@ -72,8 +72,46 @@ class Head(nn.Module):
         return logits.mean(dim=(1, 2))       # [B, n_cls]
 
 
+class LoRALinear(nn.Module):
+    """Wraps a frozen nn.Linear with a low-rank update: y = Wx + (B A)x * scale."""
+
+    def __init__(self, base, rank=8, alpha=16.0):
+        super().__init__()
+        self.base = base
+        for p in self.base.parameters():
+            p.requires_grad = False
+        self.rank = rank
+        self.scale = alpha / rank
+        in_f, out_f = base.in_features, base.out_features
+        dev, dt = base.weight.device, base.weight.dtype
+        self.A = nn.Parameter(torch.zeros(rank, in_f, device=dev, dtype=dt))
+        self.B = nn.Parameter(torch.zeros(out_f, rank, device=dev, dtype=dt))
+        nn.init.kaiming_uniform_(self.A, a=5 ** 0.5)
+        nn.init.zeros_(self.B)
+
+    def forward(self, x):
+        return self.base(x) + (x @ self.A.t() @ self.B.t()) * self.scale
+
+
+def inject_lora(module, rank):
+    """Replace every nn.Linear leaf under `module` with a LoRALinear.
+
+    Skips `out_proj`: nn.MultiheadAttention reads `out_proj.weight` directly in
+    its fused forward, which a wrapper module does not expose. LoRA still lands on
+    the FFN (linear1/linear2) and patch-embedding projections.
+    """
+    n = 0
+    for name, child in list(module.named_children()):
+        if isinstance(child, nn.Linear) and name != "out_proj":
+            setattr(module, name, LoRALinear(child, rank=rank))
+            n += 1
+        else:
+            n += inject_lora(child, rank)
+    return n
+
+
 class MultiTaskModel(nn.Module):
-    def __init__(self, task_names, n_cls_map, d_model=200):
+    def __init__(self, task_names, n_cls_map, d_model=200, lora_rank=0):
         super().__init__()
         self.backbone = CBraMod(n_chans=19, n_outputs=n_cls_map[task_names[0]],
                                 sfreq=200, input_window_seconds=1.0)
@@ -85,6 +123,9 @@ class MultiTaskModel(nn.Module):
         self.backbone.load_state_dict(msd)
         self.backbone.final_layer = nn.Identity()
         self.matched = len(matched)
+        self.n_lora = 0
+        if lora_rank > 0:
+            self.n_lora = inject_lora(self.backbone, lora_rank)
         self.heads = nn.ModuleDict(
             {t: Head(d_model, n_cls_map[t]) for t in task_names})
         self.task_names = task_names
@@ -135,6 +176,8 @@ def main():
     ap.add_argument("--tag", default="mtl_unified")
     ap.add_argument("--freeze-trunk", action="store_true",
                     help="keep pretrained CBraMod trunk frozen; train heads only")
+    ap.add_argument("--lora-rank", type=int, default=0,
+                    help="if >0, inject per-model LoRA adapters into frozen trunk")
     args = ap.parse_args()
 
     names = args.tasks or [
@@ -157,13 +200,22 @@ def main():
     fold_results = []
     for fold in range(args.folds):
         splits = {n: split(tasks[n], args.folds, fold) for n in names}
-        model = MultiTaskModel(names, n_cls_map).to(dev)
-        print(f"fold{fold}: loaded {model.matched} pretrained tensors", flush=True)
-        if args.freeze_trunk:
+        model = MultiTaskModel(names, n_cls_map, lora_rank=args.lora_rank).to(dev)
+        print(f"fold{fold}: loaded {model.matched} pretrained tensors"
+              f" lora_modules={model.n_lora}", flush=True)
+        if args.freeze_trunk or args.lora_rank > 0:
             for p in model.backbone.parameters():
                 p.requires_grad = False
-            body = []
-            print("  trunk frozen (heads-only training)", flush=True)
+            # LoRA A/B params were created after the freeze loop above only if
+            # inject happened before .to(dev); re-enable them explicitly.
+            lora_params = [p for n, p in model.backbone.named_parameters()
+                           if n.endswith(".A") or n.endswith(".B")]
+            for p in lora_params:
+                p.requires_grad = True
+            body = lora_params
+            tag = "LoRA adapters" if args.lora_rank > 0 else "heads only"
+            print(f"  trunk frozen ({tag}; {len(lora_params)} adapter tensors)",
+                  flush=True)
         else:
             body = list(model.backbone.parameters())
         head_params = list(model.heads.parameters())

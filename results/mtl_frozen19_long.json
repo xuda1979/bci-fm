@@ -1,0 +1,394 @@
+{
+  "tasks": [
+    "mortality",
+    "miso",
+    "ieem",
+    "ds007427",
+    "eegmi",
+    "aud_alcohol",
+    "pdio",
+    "autism",
+    "covid",
+    "anxiety",
+    "photic",
+    "cln3",
+    "sleepdep",
+    "phantom",
+    "psychosis",
+    "levodopa",
+    "amphetamine",
+    "tsadhd",
+    "122_uci_eeg"
+  ],
+  "folds": [
+    {
+      "fold": 0,
+      "per_task": {
+        "mortality": {
+          "acc": 0.7715,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 94
+        },
+        "miso": {
+          "acc": 0.4667,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 43
+        },
+        "ieem": {
+          "acc": 0.5333,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 21
+        },
+        "ds007427": {
+          "acc": 0.6443,
+          "bal": 0.5044,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "eegmi": {
+          "acc": 0.4998,
+          "bal": 0.4997,
+          "n_cls": 2,
+          "n_subj": 109
+        },
+        "aud_alcohol": {
+          "acc": 0.4124,
+          "bal": 0.4107,
+          "n_cls": 2,
+          "n_subj": 48
+        },
+        "pdio": {
+          "acc": 0.6414,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 149
+        },
+        "autism": {
+          "acc": 0.4978,
+          "bal": 0.4978,
+          "n_cls": 2,
+          "n_subj": 74
+        },
+        "covid": {
+          "acc": 0.4798,
+          "bal": 0.5022,
+          "n_cls": 2,
+          "n_subj": 173
+        },
+        "anxiety": {
+          "acc": 0.3673,
+          "bal": 0.5162,
+          "n_cls": 2,
+          "n_subj": 51
+        },
+        "photic": {
+          "acc": 0.4163,
+          "bal": 0.3267,
+          "n_cls": 3,
+          "n_subj": 86
+        },
+        "cln3": {
+          "acc": 0.6942,
+          "bal": 0.6082,
+          "n_cls": 2,
+          "n_subj": 95
+        },
+        "sleepdep": {
+          "acc": 0.4547,
+          "bal": 0.4469,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "phantom": {
+          "acc": 0.4334,
+          "bal": 0.5011,
+          "n_cls": 2,
+          "n_subj": 32
+        },
+        "psychosis": {
+          "acc": 0.4444,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 80
+        },
+        "levodopa": {
+          "acc": 0.4993,
+          "bal": 0.4993,
+          "n_cls": 2,
+          "n_subj": 25
+        },
+        "amphetamine": {
+          "acc": 0.3787,
+          "bal": 0.3787,
+          "n_cls": 3,
+          "n_subj": 23
+        },
+        "tsadhd": {
+          "acc": 0.3541,
+          "bal": 0.3122,
+          "n_cls": 4,
+          "n_subj": 432
+        },
+        "122_uci_eeg": {
+          "acc": 0.6676,
+          "bal": 0.5838,
+          "n_cls": 2,
+          "n_subj": 122
+        }
+      },
+      "mean_acc": 0.5082618701662841,
+      "mean_bal": 0.47830615855499004,
+      "above_chance": 6
+    },
+    {
+      "fold": 1,
+      "per_task": {
+        "mortality": {
+          "acc": 0.7689,
+          "bal": 0.4955,
+          "n_cls": 2,
+          "n_subj": 94
+        },
+        "miso": {
+          "acc": 0.5671,
+          "bal": 0.4963,
+          "n_cls": 2,
+          "n_subj": 43
+        },
+        "ieem": {
+          "acc": 0.5385,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 21
+        },
+        "ds007427": {
+          "acc": 0.639,
+          "bal": 0.5329,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "eegmi": {
+          "acc": 0.5063,
+          "bal": 0.5031,
+          "n_cls": 2,
+          "n_subj": 109
+        },
+        "aud_alcohol": {
+          "acc": 0.3378,
+          "bal": 0.3592,
+          "n_cls": 2,
+          "n_subj": 48
+        },
+        "pdio": {
+          "acc": 0.6743,
+          "bal": 0.5006,
+          "n_cls": 2,
+          "n_subj": 149
+        },
+        "autism": {
+          "acc": 0.515,
+          "bal": 0.5019,
+          "n_cls": 2,
+          "n_subj": 74
+        },
+        "covid": {
+          "acc": 0.5037,
+          "bal": 0.495,
+          "n_cls": 2,
+          "n_subj": 173
+        },
+        "anxiety": {
+          "acc": 0.555,
+          "bal": 0.5683,
+          "n_cls": 2,
+          "n_subj": 51
+        },
+        "photic": {
+          "acc": 0.4507,
+          "bal": 0.386,
+          "n_cls": 3,
+          "n_subj": 86
+        },
+        "cln3": {
+          "acc": 0.7227,
+          "bal": 0.6259,
+          "n_cls": 2,
+          "n_subj": 95
+        },
+        "sleepdep": {
+          "acc": 0.4508,
+          "bal": 0.4508,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "phantom": {
+          "acc": 0.6122,
+          "bal": 0.5378,
+          "n_cls": 2,
+          "n_subj": 32
+        },
+        "psychosis": {
+          "acc": 0.6993,
+          "bal": 0.5035,
+          "n_cls": 2,
+          "n_subj": 80
+        },
+        "levodopa": {
+          "acc": 0.4802,
+          "bal": 0.4802,
+          "n_cls": 2,
+          "n_subj": 25
+        },
+        "amphetamine": {
+          "acc": 0.4249,
+          "bal": 0.4249,
+          "n_cls": 3,
+          "n_subj": 23
+        },
+        "tsadhd": {
+          "acc": 0.3683,
+          "bal": 0.3362,
+          "n_cls": 4,
+          "n_subj": 432
+        },
+        "122_uci_eeg": {
+          "acc": 0.6528,
+          "bal": 0.6112,
+          "n_cls": 2,
+          "n_subj": 122
+        }
+      },
+      "mean_acc": 0.5509157636486628,
+      "mean_bal": 0.48995510276909265,
+      "above_chance": 9
+    },
+    {
+      "fold": 2,
+      "per_task": {
+        "mortality": {
+          "acc": 0.6404,
+          "bal": 0.5,
+          "n_cls": 2,
+          "n_subj": 94
+        },
+        "miso": {
+          "acc": 0.3163,
+          "bal": 0.5088,
+          "n_cls": 2,
+          "n_subj": 43
+        },
+        "ieem": {
+          "acc": 0.5288,
+          "bal": 0.5001,
+          "n_cls": 2,
+          "n_subj": 21
+        },
+        "ds007427": {
+          "acc": 0.6368,
+          "bal": 0.565,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "eegmi": {
+          "acc": 0.5104,
+          "bal": 0.5045,
+          "n_cls": 2,
+          "n_subj": 109
+        },
+        "aud_alcohol": {
+          "acc": 0.4077,
+          "bal": 0.4097,
+          "n_cls": 2,
+          "n_subj": 48
+        },
+        "pdio": {
+          "acc": 0.639,
+          "bal": 0.5001,
+          "n_cls": 2,
+          "n_subj": 149
+        },
+        "autism": {
+          "acc": 0.5285,
+          "bal": 0.4946,
+          "n_cls": 2,
+          "n_subj": 74
+        },
+        "covid": {
+          "acc": 0.4088,
+          "bal": 0.4917,
+          "n_cls": 2,
+          "n_subj": 173
+        },
+        "anxiety": {
+          "acc": 0.5071,
+          "bal": 0.5496,
+          "n_cls": 2,
+          "n_subj": 51
+        },
+        "photic": {
+          "acc": 0.3957,
+          "bal": 0.3423,
+          "n_cls": 3,
+          "n_subj": 86
+        },
+        "cln3": {
+          "acc": 0.5884,
+          "bal": 0.5545,
+          "n_cls": 2,
+          "n_subj": 95
+        },
+        "sleepdep": {
+          "acc": 0.5167,
+          "bal": 0.5139,
+          "n_cls": 2,
+          "n_subj": 38
+        },
+        "phantom": {
+          "acc": 0.2174,
+          "bal": 0.2708,
+          "n_cls": 2,
+          "n_subj": 32
+        },
+        "psychosis": {
+          "acc": 0.4644,
+          "bal": 0.4917,
+          "n_cls": 2,
+          "n_subj": 80
+        },
+        "levodopa": {
+          "acc": 0.4965,
+          "bal": 0.4965,
+          "n_cls": 2,
+          "n_subj": 25
+        },
+        "amphetamine": {
+          "acc": 0.3438,
+          "bal": 0.3438,
+          "n_cls": 3,
+          "n_subj": 23
+        },
+        "tsadhd": {
+          "acc": 0.1529,
+          "bal": 0.1443,
+          "n_cls": 4,
+          "n_subj": 432
+        },
+        "122_uci_eeg": {
+          "acc": 0.6209,
+          "bal": 0.6083,
+          "n_cls": 2,
+          "n_subj": 122
+        }
+      },
+      "mean_acc": 0.4695029164815304,
+      "mean_bal": 0.4626348765126898,
+      "above_chance": 9
+    }
+  ],
+  "epochs": 24,
+  "max_per_task": 60,
+  "device": "mps"
+}
