@@ -1,0 +1,218 @@
+"""
+Unified cross-disease multi-task model: one shared CBraMod trunk + per-task heads.
+
+Loads N canonical 19x200 task npz files (data/processed_unified/*.npz), keeps a
+single frozen-pretrained-initialised backbone and a Linear(200, n_cls) head per
+task (identical semantics to CBraMod's pretrain head). Trains jointly by
+round-robin over tasks, then evaluates each task with subject-disjoint folds and
+reports balanced accuracy so it can be compared to the single-task finetune.
+
+  python3 src/mtl_unified.py --tasks mortality miso aud_alcohol ... \
+      --folds 1 --epochs 8 --max-per-task 40
+"""
+import argparse
+import glob
+import json
+import os
+import time
+
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.utils.data import Dataset, DataLoader
+
+from braindecode.models import CBraMod
+from safetensors.torch import load_file
+
+WEIGHTS = "models/model.safetensors"
+RESULTS_DIR = "results"
+UNIFIED = "data/processed_unified"
+
+
+def device():
+    if torch.backends.mps.is_available():
+        return "mps"
+    try:
+        import torch_npu  # noqa
+        if torch.npu.is_available():
+            return "npu"
+    except Exception:
+        pass
+    return "cpu"
+
+
+class Task:
+    """One task: memmap windows (n,19,200) fp16, integer labels, subject ids."""
+
+    def __init__(self, name):
+        self.name = name
+        path = os.path.join(UNIFIED, f"{name}.npz")
+        d = np.load(path, mmap_mode="r", allow_pickle=True)
+        self.X = d["x"]                                   # fp16 memmap on disk
+        self.y = np.asarray(d["y"]).astype(np.int64)
+        self.groups = np.asarray([str(g) for g in d["groups"]])
+        self.n_cls = int(len(np.unique(self.y)))
+        self.subjects = sorted(set(self.groups.tolist()))
+
+    def batch(self, idx):
+        x = np.asarray(self.X[idx]).astype(np.float32)
+        return torch.from_numpy(x), torch.from_numpy(self.y[idx])
+
+
+class Head(nn.Module):
+    """Per-task head matching CBraMod pretrain head: Linear(200, n_cls) then
+    mean-pool over (channel, time) logits -> [B, n_cls]."""
+
+    def __init__(self, d_model, n_cls):
+        super().__init__()
+        self.lin = nn.Linear(d_model, n_cls)
+
+    def forward(self, feat):
+        logits = self.lin(feat)              # [B, C, 1, n_cls]
+        return logits.mean(dim=(1, 2))       # [B, n_cls]
+
+
+class MultiTaskModel(nn.Module):
+    def __init__(self, task_names, n_cls_map, d_model=200):
+        super().__init__()
+        self.backbone = CBraMod(n_chans=19, n_outputs=n_cls_map[task_names[0]],
+                                sfreq=200, input_window_seconds=1.0)
+        sd = load_file(WEIGHTS)
+        msd = self.backbone.state_dict()
+        matched = {k: v for k, v in sd.items()
+                   if k in msd and msd[k].shape == v.shape}
+        msd.update(matched)
+        self.backbone.load_state_dict(msd)
+        self.backbone.final_layer = nn.Identity()
+        self.matched = len(matched)
+        self.heads = nn.ModuleDict(
+            {t: Head(d_model, n_cls_map[t]) for t in task_names})
+        self.task_names = task_names
+
+    def forward(self, task, x):
+        feat = self.backbone(x)              # [B, C, 1, T]
+        return self.heads[task](feat)
+
+
+@torch.no_grad()
+def evaluate_task(model, task, val_idx, dev, bs):
+    model.eval()
+    preds = np.empty(len(val_idx), dtype=np.int64)
+    for s in range(0, len(val_idx), bs):
+        chunk = val_idx[s:s + bs]
+        xb, yb = task.batch(chunk)
+        preds[s:s + len(chunk)] = model(task.name, xb.to(dev)).argmax(-1).cpu().numpy()
+    y = task.y[val_idx]
+    acc = float((preds == y).mean())
+    bals = [float((preds[y == c] == c).mean()) for c in range(task.n_cls)
+            if (y == c).sum() > 0]
+    return acc, float(np.mean(bals))
+
+
+def split(task, folds, fold, holdout_frac=0.2):
+    if folds == 1:
+        rng = np.random.default_rng(fold)
+        order = list(task.subjects)
+        rng.shuffle(order)
+        n_te = max(1, int(round(len(order) * holdout_frac)))
+        te_subj = set(order[:n_te])
+    else:
+        te_subj = set(task.subjects[fold::folds])
+    mask = np.isin(task.groups, list(te_subj))
+    tr = np.where(~mask)[0].astype(np.int64)
+    te = np.where(mask)[0].astype(np.int64)
+    return tr, te
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tasks", nargs="+", default=None)
+    ap.add_argument("--folds", type=int, default=1)
+    ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--bs", type=int, default=128)
+    ap.add_argument("--max-per-task", type=int, default=40)
+    ap.add_argument("--tag", default="mtl_unified")
+    args = ap.parse_args()
+
+    names = args.tasks or [
+        "mortality", "miso", "ieem", "ds007427", "eegmi", "aud_alcohol",
+        "pdio", "autism", "covid", "anxiety", "photic", "cln3", "sleepdep",
+        "phantom", "psychosis", "levodopa", "amphetamine", "tsadhd",
+        "122_uci_eeg"]
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    dev = device()
+
+    tasks = {n: Task(n) for n in names}
+    n_cls_map = {n: tasks[n].n_cls for n in names}
+    print(f"device={dev} tasks={len(names)} folds={args.folds} "
+          f"epochs={args.epochs} max_per_task={args.max_per_task}", flush=True)
+    for n in names:
+        t = tasks[n]
+        print(f"  {n:14s} n={len(t.y):6d} cls={t.n_cls} subj={len(t.subjects)}",
+              flush=True)
+
+    fold_results = []
+    for fold in range(args.folds):
+        splits = {n: split(tasks[n], args.folds, fold) for n in names}
+        model = MultiTaskModel(names, n_cls_map).to(dev)
+        print(f"fold{fold}: loaded {model.matched} pretrained tensors", flush=True)
+        body = list(model.backbone.parameters())
+        head_params = list(model.heads.parameters())
+        opt = torch.optim.AdamW([
+            {"params": body, "lr": args.lr * 0.1},
+            {"params": head_params, "lr": args.lr},
+        ])
+        crit = nn.CrossEntropyLoss()
+        rng = np.random.default_rng(fold)
+
+        for ep in range(1, args.epochs + 1):
+            model.train()
+            t0 = time.time()
+            tot = 0.0
+            nb = 0
+            for n in names:
+                tr, _ = splits[n]
+                nsteps = min(args.max_per_task, max(1, len(tr) // args.bs))
+                for _ in range(nsteps):
+                    idx = rng.choice(tr, size=min(args.bs, len(tr)), replace=False)
+                    xb, yb = tasks[n].batch(idx)
+                    logits = model(n, xb.to(dev))
+                    loss = crit(logits, yb.to(dev))
+                    opt.zero_grad()
+                    loss.backward()
+                    nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    opt.step()
+                    tot += loss.item()
+                    nb += 1
+            print(f"  fold{fold} ep{ep:02d} loss={tot/max(nb,1):.4f} "
+                  f"tasks={len(names)} [{time.time()-t0:.0f}s]", flush=True)
+
+        per_task = {}
+        accs, bals = [], []
+        for n in names:
+            _, te = splits[n]
+            acc, bal = evaluate_task(model, tasks[n], te, dev, args.bs * 2)
+            per_task[n] = {"acc": round(acc, 4), "bal": round(bal, 4),
+                           "n_cls": tasks[n].n_cls, "n_subj": len(tasks[n].subjects)}
+            accs.append(acc)
+            bals.append(bal)
+            print(f"  [{n:14s}] acc={acc:.4f} bal={bal:.4f}", flush=True)
+        fold_results.append({"fold": fold, "per_task": per_task,
+                             "mean_acc": float(np.mean(accs)),
+                             "mean_bal": float(np.mean(bals)),
+                             "above_chance": int(sum(b > 0.5 for b in bals))})
+        print(f"fold{fold}: mean_acc={np.mean(accs):.4f} mean_bal={np.mean(bals):.4f} "
+              f"above_chance={fold_results[-1]['above_chance']}/{len(names)}", flush=True)
+
+    out = os.path.join(RESULTS_DIR, f"{args.tag}.json")
+    json.dump({"tasks": names, "folds": fold_results,
+               "epochs": args.epochs, "max_per_task": args.max_per_task,
+               "device": dev}, open(out, "w"), indent=2)
+    mean_bal = np.mean([f["mean_bal"] for f in fold_results])
+    print(f"\nUnified MTL ({len(names)} tasks): mean per-task bal={mean_bal:.3f} -> {out}",
+          flush=True)
+
+
+if __name__ == "__main__":
+    main()
