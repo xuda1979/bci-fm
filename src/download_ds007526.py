@@ -85,26 +85,58 @@ def curl_size(remote_key):
     raise RuntimeError(last or "no size")
 
 
+CHUNK = 4 << 20  # 4 MiB ranges: each fresh connection survives a few MB before
+                 # the MITM proxy resets it, so smaller chunks converge even when
+                 # a single whole-file stream constantly stalls mid-transfer.
+
+
 def fetch(key, dest, total):
+    """Chunked range download with per-chunk retry.
+
+    The proxy resets each connection after a few MB, so a monolithic curl
+    stalls forever. Fixed 4 MiB ranges each reissued on a fresh connection
+    guarantee byte-level forward progress; a chunk is only accepted when its
+    exact range came back, otherwise it's retried.
+    """
     os.makedirs(os.path.dirname(dest), exist_ok=True)
+    total = int(total) if total is not None and int(total) > 0 else None
     have = os.path.getsize(dest) if os.path.exists(dest) else 0
-    if total is not None and total > 0 and have >= total:
+    if total is not None and have >= total:
         return "skip"
-    for attempt in range(12):
-        base = BASES[attempt % len(BASES)]
-        # curl -C - resumes from current file size when the file exists
-        p = subprocess.run(
-            ["curl", "-sL", "--fail", "-C", "-", "--max-time", "240",
-             "--retry", "2"] + curl_args(base) + ["-o", dest, base + key],
-            capture_output=True, text=True)
-        now = os.path.getsize(dest) if os.path.exists(dest) else 0
-        if total is not None and total > 0 and now >= total:
-            return "ok"
-        if p.returncode != 0:
-            print(f"  retry {attempt} {base.split('/')[2]} {key}: "
-                  f"rc={p.returncode} {p.stderr.strip()[:80]}", flush=True)
-        time.sleep(2 + attempt)
-    return "fail"
+    # Truncate any stray overrun so offsets line up with the byte ranges.
+    if total is not None and have > total:
+        os.truncate(dest, 0)
+        have = 0
+    pos = have
+    while total is None or pos < total:
+        end = pos + CHUNK - 1
+        if total is not None:
+            end = min(end, total - 1)
+        got = 0
+        for attempt in range(8):
+            base = BASES[attempt % len(BASES)]
+            p = subprocess.run(
+                ["curl", "-sk", "--max-time", "90",
+                 "-r", f"{pos}-{end}"] + curl_args(base)
+                + ["-o", "/tmp/.ds7526_chunk", base + key],
+                capture_output=True, text=True)
+            try:
+                got = os.path.getsize("/tmp/.ds7526_chunk")
+            except OSError:
+                got = 0
+            want = end - pos + 1
+            if got == want and p.returncode == 0:
+                break
+            time.sleep(1 + attempt)
+        else:
+            print(f"  chunk fail {key} @{pos}-{end} got={got}", flush=True)
+            return "fail"
+        with open("/tmp/.ds7526_chunk", "rb") as f, open(dest, "ab") as out:
+            out.write(f.read())
+        pos += got
+        if total is None:
+            break
+    return "ok"
 
 
 def main():
@@ -140,6 +172,7 @@ def main():
             res = fetch(key, dest, total)
             if res == "ok":
                 n_ok += 1
+                print(f"  [pass{n_pass} {i}/{len(pending)}] ok {key}", flush=True)
             elif res == "skip":
                 n_skip += 1
             else:

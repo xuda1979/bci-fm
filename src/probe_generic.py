@@ -85,7 +85,8 @@ def main():
           f"classes={np.bincount(y).tolist()}", flush=True)
 
     cache = os.path.join(RESULTS_DIR, "_featcache", f"{args.task}_{tag}.npy")
-    if not args.no_cache and os.path.exists(cache):
+    if not args.no_cache and os.path.exists(cache) and \
+            np.load(cache, mmap_mode="r").shape[0] == len(X):
         F = np.load(cache)
         print(f"cached features {F.shape}", flush=True)
     else:
