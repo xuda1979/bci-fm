@@ -11,14 +11,25 @@ import time
 import urllib.request
 
 ROOT = "data/raw/ds007526"
-BASE = "https://s3.amazonaws.com/openneuro.org/"
+# Regional endpoint: the default s3.amazonaws.com DNS is intermittently dead
+# in this environment while s3.us-east-1.amazonaws.com resolves reliably.
+BASES = [
+    "https://s3.us-east-1.amazonaws.com/openneuro.org/",
+    "https://s3.amazonaws.com/openneuro.org/",
+]
 LIST = "/tmp/ds7526_sets.txt"
 
 
 def size(remote_key):
-    req = urllib.request.Request(BASE + remote_key, method="HEAD")
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return int(r.headers["Content-Length"])
+    last = None
+    for base in BASES:
+        try:
+            req = urllib.request.Request(base + remote_key, method="HEAD")
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return int(r.headers["Content-Length"])
+        except Exception as e:
+            last = e
+    raise last
 
 
 def fetch(key, dest, total):
@@ -26,10 +37,11 @@ def fetch(key, dest, total):
     have = os.path.getsize(dest) if os.path.exists(dest) else 0
     if total is not None and have >= total and total > 0:
         return "skip"
-    for attempt in range(8):
+    for attempt in range(12):
+        base = BASES[attempt % len(BASES)]
         try:
             hdr = {} if have == 0 else {"Range": f"bytes={have}-"}
-            req = urllib.request.Request(BASE + key, headers=hdr)
+            req = urllib.request.Request(base + key, headers=hdr)
             with urllib.request.urlopen(req, timeout=180) as r, open(dest, "ab") as f:
                 while True:
                     chunk = r.read(1 << 20)
@@ -44,7 +56,7 @@ def fetch(key, dest, total):
                 return "ok"  # GET-to-EOF with unknown size: trust EOF
             have = size_now
         except Exception as e:  # transient S3 reset / timeout
-            print(f"  retry {attempt} {key}: {e}", flush=True)
+            print(f"  retry {attempt} {base.split('/')[2]} {key}: {e}", flush=True)
             time.sleep(2 + attempt)
             have = os.path.getsize(dest) if os.path.exists(dest) else 0
     return "fail"
