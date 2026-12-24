@@ -1,0 +1,64 @@
+{
+  "task": "dep3474",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "control",
+    "depressed"
+  ],
+  "n_subjects": 122,
+  "n_windows": 36600,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.516,
+      0.5256111111111111,
+      {
+        "control": 0.478,
+        "depressed": 0.574
+      }
+    ],
+    [
+      1,
+      0.5734666666666667,
+      0.5748651960784313,
+      {
+        "control": 0.571,
+        "depressed": 0.579
+      }
+    ],
+    [
+      2,
+      0.6123611111111111,
+      0.5544074074074075,
+      {
+        "control": 0.786,
+        "depressed": 0.323
+      }
+    ],
+    [
+      3,
+      0.6106944444444444,
+      0.5713541666666666,
+      {
+        "control": 0.689,
+        "depressed": 0.453
+      }
+    ],
+    [
+      4,
+      0.6029166666666667,
+      0.6046428571428571,
+      {
+        "control": 0.594,
+        "depressed": 0.615
+      }
+    ]
+  ],
+  "mean_acc": 0.5830877777777779,
+  "std_acc": 0.03634715017612695,
+  "mean_bal_acc": 0.5661761476812948,
+  "std_bal_acc": 0.025946192857663947
+}

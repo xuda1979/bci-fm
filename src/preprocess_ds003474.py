@@ -4,14 +4,22 @@
 ds003474: 122 subjects, 64-ch EEG @ 500 Hz, EEGLAB .set + .fdt, task
 ProbabilisticSelection, ~713 s/rec. Labels from participants.tsv BDI score:
 mild-depression threshold BDI >= 14 -> 1 (depressed), else 0 (control).
-STAI trait-anxiety is also available for a future variant.
 
-Same disk-constrained streaming design as preprocess_ds003522.py: per subject
-chunked-range curl download -> convert to canonical windows -> delete raw.
+Disk-constrained streaming: per subject chunked-range curl -> convert to
+canonical windows -> delete raw. Each converted subject is saved as its own
+npz shard under data/processed_unified/ds3474_parts/<sub>.npz so that:
+  * a crash never loses completed work (resume is automatic);
+  * transient network failures are retried in later passes rather than being
+    permanently treated as "missing";
+  * multiple workers can run disjoint subject shards in parallel (`--shard i/n`);
+    their raw downloads are disjoint so there is no race.
+
+--assemble merges all per-subject shards into dep3474.npz.
 
 Output data/processed_unified/dep3474.npz: x[n,19,200] float16, y, groups.
 """
 import argparse
+import glob
 import os
 import socket
 import subprocess
@@ -33,6 +41,8 @@ CANON = ["Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz",
 CHUNK = 4 << 20
 _PIN = {}
 BDI_CUT = 14
+RAWDIR = "data/raw/ds003474"
+PARTS = "data/processed_unified/ds3474_parts"
 
 
 def resolve_pin():
@@ -53,14 +63,16 @@ def pin_args():
     return ["--resolve", f"{HOST}:443:{ip}"] if ip else []
 
 
-def curl_size(key):
-    p = subprocess.run(["curl", "-skIL", "--max-time", "60"] + pin_args()
-                       + [BASE + key], capture_output=True, text=True)
-    cls = [ln.split(":", 1)[1].strip() for ln in p.stdout.splitlines()
-           if ln.lower().startswith("content-length:")]
-    num = [c for c in cls if c.isdigit()]
-    if p.returncode == 0 and num:
-        return int(num[-1])
+def curl_size(key, tries=4):
+    for a in range(tries):
+        p = subprocess.run(["curl", "-skIL", "--max-time", "60"] + pin_args()
+                           + [BASE + key], capture_output=True, text=True)
+        cls = [ln.split(":", 1)[1].strip() for ln in p.stdout.splitlines()
+               if ln.lower().startswith("content-length:")]
+        num = [c for c in cls if c.isdigit()]
+        if p.returncode == 0 and num:
+            return int(num[-1])
+        time.sleep(1 + a)
     return None
 
 
@@ -94,7 +106,7 @@ def fetch(key, dest, total):
             time.sleep(0.5)
 
 
-def load_labels(path="data/raw/ds003474/participants.tsv"):
+def load_labels(path=os.path.join(RAWDIR, "participants.tsv")):
     """Return {sub: 0/1} from BDI >= BDI_CUT."""
     out = {}
     with open(path, encoding="utf-8-sig") as f:
@@ -117,10 +129,15 @@ def process_one(set_path, label, max_win):
     from math import gcd
     raw = mne.io.read_raw_eeglab(set_path, preload=True, verbose="ERROR")
     sf = float(raw.info["sfreq"])
-    idx = {}
+    lc = {}
     for i, n in enumerate(raw.ch_names):
-        if n in CANON and n not in idx:
-            idx[n] = i
+        k = str(n).strip().lower()
+        if k not in lc:
+            lc[k] = i
+    idx = {}
+    for c in CANON:
+        if c.lower() in lc:
+            idx[c] = lc[c.lower()]
     missing = [c for c in CANON if c not in idx]
     if missing:
         return ("fail-ch", f"{set_path} missing {missing}")
@@ -147,79 +164,126 @@ def process_one(set_path, label, max_win):
     return ("ok", np.stack(segs), label)
 
 
+def do_subject(sub, label, max_win, keep_raw):
+    """Download+convert one subject; write its shard. Returns status string."""
+    base = f"ds003474/{sub}/eeg/{sub}_task-{TASK}_eeg"
+    subdir = os.path.join(RAWDIR, sub)
+    os.makedirs(subdir, exist_ok=True)
+    setp = os.path.join(subdir, os.path.basename(base) + ".set")
+    fdtp = os.path.join(subdir, os.path.basename(base) + ".fdt")
+    r = ("error", sub)
+    try:
+        sz_set = curl_size(base + ".set")
+        sz_fdt = curl_size(base + ".fdt")
+        if not sz_set or not sz_fdt:
+            return "netsize"          # transient: retry in a later pass
+        if not (fetch(base + ".set", setp, sz_set)
+                and fetch(base + ".fdt", fdtp, sz_fdt)):
+            return "dlfail"           # transient: retry in a later pass
+        try:
+            r = process_one(setp, label, max_win)
+        except Exception as e:
+            return f"fail:{type(e).__name__}"
+    finally:
+        if not keep_raw:
+            for f in (setp, fdtp):
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+            try:
+                os.rmdir(subdir)
+            except OSError:
+                pass
+    if r[0] == "ok":
+        os.makedirs(PARTS, exist_ok=True)
+        np.savez_compressed(
+            os.path.join(PARTS, f"{sub}.npz"),
+            x=r[1], y=np.full(len(r[1]), r[2], dtype=np.int64),
+            groups=np.full(len(r[1]), sub))
+        return "ok"
+    print(f"  {sub} {r[0]} {r[1]}", flush=True)
+    return r[0]
+
+
+def assemble(out):
+    files = sorted(glob.glob(os.path.join(PARTS, "*.npz")))
+    if not files:
+        print("ERROR: no shards", flush=True)
+        return 1
+    Xs, ys, gs = [], [], []
+    for f in files:
+        d = np.load(f)
+        Xs.append(d["x"]); ys.append(d["y"]); gs.append(d["groups"])
+    X = np.concatenate(Xs); y = np.concatenate(ys); g = np.concatenate(gs)
+    print(f"out {out}: x={X.shape} y={np.bincount(y).tolist()} "
+          f"subj={len(np.unique(g))}", flush=True)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    np.savez_compressed(out, x=X, y=y, groups=g)
+    print("wrote", out, flush=True)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/processed_unified/dep3474.npz")
     ap.add_argument("--max-win", type=int, default=300)
     ap.add_argument("--keep-raw", action="store_true")
+    ap.add_argument("--shard", default="0/1", help="i/n subject shard")
+    ap.add_argument("--passes", type=int, default=4)
+    ap.add_argument("--assemble", action="store_true")
+    ap.add_argument("--assemble-only", action="store_true")
     args = ap.parse_args()
 
-    rawdir = "data/raw/ds003474"
-    os.makedirs(rawdir, exist_ok=True)
-    # ensure participants present
-    ptp = os.path.join(rawdir, "participants.tsv")
+    if args.assemble_only:
+        return assemble(args.out)
+
+    os.makedirs(RAWDIR, exist_ok=True)
+    ptp = os.path.join(RAWDIR, "participants.tsv")
     if not os.path.exists(ptp):
-        ptp_remote = "ds003474/participants.tsv"
-        sz = curl_size(ptp_remote)
-        if not sz or not fetch(ptp_remote, ptp, sz):
+        key = "ds003474/participants.tsv"
+        sz = curl_size(key)
+        if not sz or not fetch(key, ptp, sz):
             print("ERROR: cannot fetch participants.tsv", flush=True)
             return 1
     gm = load_labels(ptp)
     subs = sorted(gm)
-    print(f"{len(subs)} subjects", flush=True)
 
-    Xs, ys, gs, stats = [], [], [], {}
-    for n, sub in enumerate(subs, 1):
-        base = f"ds003474/{sub}/eeg/{sub}_task-{TASK}_eeg"
-        subdir = os.path.join(rawdir, sub)
-        os.makedirs(subdir, exist_ok=True)
-        setp = os.path.join(subdir, os.path.basename(base) + ".set")
-        fdtp = os.path.join(subdir, os.path.basename(base) + ".fdt")
-        try:
-            sz_set = curl_size(base + ".set")
-            sz_fdt = curl_size(base + ".fdt")
-            if not sz_set or not sz_fdt:
-                stats["missing"] = stats.get("missing", 0) + 1
-                print(f"  {sub}: missing set/fdt", flush=True)
-                continue
-            ok = fetch(base + ".set", setp, sz_set) and fetch(base + ".fdt", fdtp, sz_fdt)
-            if not ok:
-                stats["dl-fail"] = stats.get("dl-fail", 0) + 1
-                print(f"  {sub}: download incomplete", flush=True)
-                continue
-            r = process_one(setp, gm[sub], args.max_win)
-        except Exception as e:
-            r = ("fail", f"{sub} ({type(e).__name__}: {e})")
-        finally:
-            if not args.keep_raw:
-                for f in (setp, fdtp):
+    si, sn = (int(x) for x in args.shard.split("/"))
+    subs = [s for i, s in enumerate(subs) if i % sn == si]
+    print(f"shard {si}/{sn}: {len(subs)} subjects", flush=True)
+
+    done = {os.path.basename(f)[:-4]
+            for f in glob.glob(os.path.join(PARTS, "*.npz"))}
+    print(f"already done: {len(done)}", flush=True)
+
+    stats = {}
+    for p in range(args.passes):
+        todo = [s for s in subs if s not in done]
+        if not todo:
+            break
+        print(f"pass {p}: {len(todo)} todo", flush=True)
+        for n, sub in enumerate(todo, 1):
+            st = do_subject(sub, gm[sub], args.max_win, args.keep_raw)
+            stats[st] = stats.get(st, 0) + 1
+            if st == "ok":
+                done.add(sub)
+                for f in glob.glob(os.path.join(RAWDIR, sub, "*.part")):
                     try:
                         os.remove(f)
                     except OSError:
                         pass
-        if r[0] == "ok":
-            Xs.append(r[1])
-            ys.extend([r[2]] * len(r[1]))
-            gs.extend([sub] * len(r[1]))
-            stats["ok"] = stats.get("ok", 0) + 1
-        else:
-            stats[r[0]] = stats.get(r[0], 0) + 1
-            print("  ", r[0], r[1], flush=True)
-        if n % 5 == 0 or n == len(subs):
-            print(f"  [{n}/{len(subs)}] {stats} win={len(ys)}", flush=True)
+            print(f"  [{n}/{len(todo)}] {sub} {st} {stats}", flush=True)
+        hard = sum(v for k, v in stats.items() if k.startswith("fail") or k == "ok")
+        if not [s for s in subs if s not in done]:
+            break
+        time.sleep(5)
 
-    if not Xs:
-        print("ERROR: no windows", flush=True)
-        return 1
-    X = np.concatenate(Xs)
-    y = np.asarray(ys, dtype=np.int64)
-    g = np.asarray(gs)
-    print(f"out {args.out}: x={X.shape} y={np.bincount(y).tolist()} "
-          f"subj={len(np.unique(g))}", flush=True)
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    np.savez_compressed(args.out, x=X, y=y, groups=g)
-    print("wrote", args.out, flush=True)
-    return 0
+    left = [s for s in subs if s not in done]
+    print(f"done={len(subs) - len(left)}/{len(subs)} left={left}", flush=True)
+    if args.assemble:
+        assemble(args.out)
+    return 0 if not left else 2
 
 
 if __name__ == "__main__":
