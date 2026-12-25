@@ -1,0 +1,64 @@
+{
+  "task": "zoster",
+  "model": "EEGNet from scratch",
+  "protocol": "grouped 5-fold, subject disjoint",
+  "labels": [
+    "control",
+    "neuralgia"
+  ],
+  "n_subjects": 59,
+  "n_windows": 17700,
+  "device": "mps",
+  "epochs": 30,
+  "folds": [
+    [
+      0,
+      0.4913888888888889,
+      0.526875,
+      {
+        "control": 0.42,
+        "neuralgia": 0.633
+      }
+    ],
+    [
+      1,
+      0.5569444444444445,
+      0.5569444444444445,
+      {
+        "control": 0.699,
+        "neuralgia": 0.414
+      }
+    ],
+    [
+      2,
+      0.5333333333333333,
+      0.5333333333333333,
+      {
+        "control": 0.545,
+        "neuralgia": 0.522
+      }
+    ],
+    [
+      3,
+      0.49777777777777776,
+      0.49777777777777776,
+      {
+        "control": 0.711,
+        "neuralgia": 0.284
+      }
+    ],
+    [
+      4,
+      0.5815151515151515,
+      0.5724444444444445,
+      {
+        "control": 0.672,
+        "neuralgia": 0.473
+      }
+    ]
+  ],
+  "mean_acc": 0.5321919191919192,
+  "std_acc": 0.03433945832599346,
+  "mean_bal_acc": 0.537475,
+  "std_bal_acc": 0.02571888087249006
+}
