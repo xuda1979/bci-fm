@@ -31,7 +31,7 @@ s=s.replace('\u03b1','\\ensuremath{\\alpha}')
 s=s.replace('\u03b2','\\ensuremath{\\beta}')
 s=s.replace('\u03b3','\\ensuremath{\\gamma}')
 s=s.replace('\u03b4','\\ensuremath{\\delta}')
-s=s.replace('\u03b5','\\ensuremath{\\epsilon}')
+s=s.replace('\u03b5','\\texorpdfstring{\\ensuremath{\\epsilon}}{e}')
 open('paper_zh.tex','w',encoding='utf-8').write(s)
 PY
 
